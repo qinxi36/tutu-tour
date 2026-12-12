@@ -1,0 +1,10 @@
+{
+  "_comment": "复制为 config.json 后按实际情况修改。",
+  "masterDir": "D:\\iPhoneMigration\\master",
+  "buildDir": "D:\\iPhoneMigration\\build",
+  "phoneDir": "/sdcard/DCIM/Camera/全部照片",
+  "timeCsv": "",
+  "adb": "adb",
+  "ffmpeg": "ffmpeg",
+  "python": "python"
+}

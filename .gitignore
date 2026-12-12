@@ -1,0 +1,27 @@
+# 本地配置与隐私文件（config.example.json 保留入库）
+config.json
+time.csv
+
+# 运行日志
+*.log
+迁移日志.txt
+
+# 工具生成的中间/结果文件
+_*.csv
+_*.txt
+_*.json
+
+# 临时目录
+tmp/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# 迁移母版与构建产物（本地大目录，不入库）
+build/
+master/
+
+# 注意：examples/samples/ 里的合成样本需要入库，请勿忽略
