@@ -1,0 +1,157 @@
+{
+  "name": "tutu-tour",
+  "version": "1.2.2",
+  "updated": "2026-12-13",
+  "description": "TutuTour：小米换机搬相册的最后一块拼图——修复 iPhone 视频迁移后的位置信息（小米换机唯一做不到的事）。独家能力：video_gps_bridge.py 把位置标签逐字节改写成小米相册只认的华为同款写法（画面零改动）。仓库另保留 7 阶段全流程迁移流水线作为参考实现 + 经验库（可用小米换机平替）。",
+  "recommended_flow": "迁移相册：使用小米自带「小米换机」（实测 13,024 项、顺序不乱、功能全覆盖）；本仓库唯一必需场景 = 修复 iPhone 视频位置信息（video_gps_bridge.py）；7 阶段流水线为参考实现备选。",
+  "audience": "AI agents (AGENTS.md + skills) 与人类（README）",
+  "license": "MIT",
+  "author": "qinxi36",
+  "platform": {
+    "os": "Windows 10/11",
+    "shell": "PowerShell >= 5.1",
+    "python": ">=3.9",
+    "external": [
+      "ffmpeg (with libx265)",
+      "adb (Android platform-tools)",
+      "Apple Mobile Device driver"
+    ]
+  },
+  "inputs": {
+    "config": "config.json",
+    "masterDir": "iPhone 原片落盘目录（按月份文件夹）",
+    "buildDir": "小米导入目录（重建产物）",
+    "phoneDir": "手机目标目录，如 /sdcard/DCIM/Camera/全部照片",
+    "timeCsv": "可选：Folder,Base,Date 拍摄时间映射表"
+  },
+  "hard_requirements": [
+    "iPhone: 设置→照片→传输到 Mac 或 PC = 保留原片（否则实况视频被转码/截断）",
+    "iPhone: 解锁 + 自动锁定=永不 + 信任此电脑",
+    "iPhone: iCloud 照片已全部下载到本机（开过「优化 iPhone 储存空间」的先改「下载并保留原片」并等下载完成）",
+    "Xiaomi: 开发者选项→「USB 调试」与「USB 调试（安全模式）」已开启并授权",
+    "动图内嵌视频必须 HEVC(hvc1) + faststart + mp42",
+    "XMP 必须为 GCamera v1 MicroVideo（或 v1+v2），MicroVideoOffset=视频字节数，时间戳≈时长一半",
+    "HEIC→JPEG 时不要使用 -map（避免取到缩略图流）",
+    "文件 mtime = 拍摄时间；导入必须按拍摄时间升序逐文件 push",
+    "独立视频的位置信息必须写成华为同款 udta 短原子 ©xyz（[size]'©xyz' <len:2> 15 c7 \"<ISO6709>\" 00；<len:2> = ISO6709 字符串字节数，仅经纬度 18、带海拔 26；小米相册实测对长度头偏宽容但工具按规范写真实长度；苹果私有标签与 ilst 键值形式小米相册都不读；相册直接读文件，MediaStore lat/long 与扫描不参与；需 tools/video_gps_bridge.py 流复制+字节手术桥接）"
+  ],
+  "steps": [
+    {
+      "id": "copy",
+      "desc": "iPhone → PC 原片拷贝（MTP，分包+超时+服务重启+断点续跑）",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/兜底复制.ps1 -Dest {masterDir}",
+      "verify": "母版文件数 == 源端文件数；0 字节文件 == 0",
+      "on_fail": "重跑（续跑）；连续失败重启 Apple Mobile Device Service"
+    },
+    {
+      "id": "check-src",
+      "desc": "源片完整性校验（0 字节 / 视频帧数 / 文件头）",
+      "command": "python tools/verify_src.py --src {masterDir} --ffmpeg {ffmpeg}",
+      "verify": "0 字节=0；时长>=1s 的视频帧数必须 >= 20（短于 1s 的源片段豁免）；文件头合法",
+      "on_fail": "读取 _坏片清单.csv → 回 copy 阶段单文件重拷"
+    },
+    {
+      "id": "build",
+      "desc": "重建导入目录：实况对→单文件动图（HEVC 零损封装/必要时转码）、HEIC→JPEG、保持原文件名、设置时间戳（timeCsv 非空时追加 --time-csv {timeCsv}）；build 后运行 `python tools/video_gps_bridge.py --root {buildDir} --ffmpeg {ffmpeg}`（幂等）为缺标准位置标签的苹果视频补写 ©xyz（详见 docs/pitfalls.md 坑 16）",
+      "command": "python tools/rebuild_all.py --src {masterDir} --out {buildDir} --ffmpeg {ffmpeg}",
+      "verify": "退出码 0；_重建完成.txt 存在；失败清单为空",
+      "on_fail": "按 _重建失败清单.csv 重试单文件"
+    },
+    {
+      "id": "verify",
+      "desc": "内容级校验：动图逐个解码、XMP 偏移与视频字节数一致、编码 HEVC、帧数/时长阈值",
+      "command": "python tools/verify_all.py --out {buildDir} --ffmpeg {ffmpeg}",
+      "verify": "动图异常==0（或仅在白名单短片段）；0 字节==0",
+      "on_fail": "对异常文件重跑 build（支持 --only）"
+    },
+    {
+      "id": "pilot",
+      "desc": "小批量试点推送到手机新文件夹（{phoneDir}/Pilot），人工确认动图可播/照片正常/顺序正确；确认后**必须**删除试点文件夹（adb shell rm -rf '{phoneDir}/Pilot'）再全量导入，否则 verify-phone 计数会多出试点文件",
+      "command": "powershell -File scripts/导入试点.ps1 -SrcDir {buildDir} -RemoteDir {phoneDir}/Pilot -Count 10 -Adb {adb}",
+      "verify": "手机端文件数==试点数；人工确认通过",
+      "on_fail": "回到 check-src/build/verify 排查，勿继续全量"
+    },
+    {
+      "id": "import",
+      "desc": "全量导入：文件名时间全局排序后逐个 adb push + touch，保证 MediaStore 添加顺序=拍摄顺序",
+      "command": "powershell -File scripts/导入全部_按时间顺序.ps1 -ImportRoot {buildDir} -RemoteRoot {phoneDir} -Adb {adb} -Flat",
+      "verify": "手机端 find 文件数 == 本地文件数",
+      "on_fail": "重跑（_导入状态.csv 断点续跑）"
+    },
+    {
+      "id": "verify-phone",
+      "desc": "手机端核对：文件数、0 字节、触发媒体扫描",
+      "command": "adb shell \"find '{phoneDir}' -type f | wc -l\"; adb shell \"find '{phoneDir}' -type f -size 0 | wc -l\"; adb shell \"content call --uri content://media/external --method scan_volume --arg external_primary\"; adb shell \"am broadcast -a android.intent.action.MEDIA_MOUNTED -d file:///sdcard\"",
+      "verify": "文件数一致；0 字节==0",
+      "on_fail": "删除 0 字节文件后按时间顺序重推缺失文件"
+    },
+    {
+      "id": "fix-video",
+      "desc": "独立快速路径（小米换机迁移后，不排在上面 7 阶段的顺序里）：只给缺标准位置标签的独立视频补写华为同款 udta 短原子 ©xyz（流复制零转码 + 字节手术、mtime 不变、幂等；已标准/源头无位置的文件一个字节不动）。手机端直修用 python tools/fix_phone_video_gps.py（--scan 盘点 → --limit 3 试点 → --apply 全量，--backup-dir 备份），详见 skills/fix-video-gps/SKILL.md",
+      "command": "python tools/video_gps_bridge.py --root {buildDir} --ffmpeg {ffmpeg}",
+      "verify": "盘点清单 100% 处理：可修者全部有 udta 式 ©xyz（[size]'©xyz' <len:2> 15 c7 \"<ISO6709>\" 00）；修复文件视频流 md5 逐一比对一致；手机端视频数不变、无重复 _data",
+      "on_fail": "按分类处置：源头无位置者向人类说明；误报/写坏的文件用备份回退，再用 --only <子串> 单文件重跑"
+    }
+  ],
+  "acceptance": [
+    "母版/构建/手机三端文件数一致",
+    "0 字节文件 = 0",
+    "动图校验异常 = 0（白名单短片段除外）",
+    "人工抽查 >=5 个动图可完整播放",
+    "时间轴按拍摄日期从早到晚分布"
+  ],
+  "known_limits": [
+    "仅 Windows（依赖 Shell MTP + PowerShell）",
+    "HEIC→JPEG 会丢 EXIF：rebuild_all 用 ffmpeg 转 JPEG 时 EXIF 不随图带过来；一键迁移.ps1 的 build 已自动串入 heic_exif.py batch 补回，单独跑 rebuild_all 时需自行补",
+    "编辑版 IMG_E*/IMG_O*（编辑/衍生产物）与 AAE 不导入（iOS 编辑关系无法跨系统保留）",
+    "封面时间戳采用时长一半的近似值"
+  ],
+  "artifacts": {
+    "readme": "README.md",
+    "agent_spec": "AGENTS.md",
+    "orchestrator": "一键迁移.ps1",
+    "scripts": [
+      "scripts/兜底复制.ps1",
+      "scripts/导入全部_按时间顺序.ps1",
+      "scripts/导入试点.ps1",
+      "scripts/校验源片.ps1",
+      "scripts/修复HEIC转换.ps1"
+    ],
+    "tools": [
+      "tools/_common.py",
+      "tools/assemble_motion.py",
+      "tools/rebuild_all.py",
+      "tools/verify_all.py",
+      "tools/verify_src.py",
+      "tools/heic_exif.py",
+      "tools/audit_all.py",
+      "tools/video_gps_bridge.py",
+      "tools/fix_phone_video_gps.py",
+      "tools/fix_orientation_from_old.py",
+      "tools/normalize_orientation.py",
+      "tools/bake_orientation.py"
+    ],
+    "skills": [
+      "skills/migrate-iphone-to-android/SKILL.md",
+      "skills/convert-live-photo/SKILL.md",
+      "skills/verify-migration/SKILL.md",
+      "skills/fix-video-gps/SKILL.md"
+    ],
+    "examples": [
+      "examples/make_samples.py",
+      "examples/samples/"
+    ],
+    "tests": [
+      "tests/"
+    ],
+    "docs": [
+      "docs/architecture.md",
+      "docs/pitfalls.md",
+      "docs/compatibility.md",
+      "docs/verification.md",
+      "docs/faq.md",
+      "docs/reference-format.md",
+      "docs/experience/"
+    ]
+  }
+}
