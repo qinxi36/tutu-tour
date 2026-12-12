@@ -1,0 +1,16 @@
+# 依赖说明
+#
+# Python：核心流水线仅使用标准库（argparse/csv/os/re/subprocess/tempfile/datetime），无需 pip 安装。
+#     要求 Python >= 3.9
+#
+# 外部程序（需自行安装并加入 PATH，或在 config.json 里填绝对路径）：
+#   - ffmpeg（必须带 libx265）   检查：ffmpeg -encoders | findstr libx265
+#   - adb（Android platform-tools）检查：adb devices
+#
+# 可选：
+#   - Apple Mobile Device 驱动（iTunes 或 Apple Devices 自带）——MTP 拷贝 iPhone 需要
+#
+# 可选 Python 依赖（Pillow）：
+#   - heic_exif 的 summarize（EXIF 摘要）、audit_all（全量审计）、bake_orientation（方向烘焙）
+#     需要 Pillow：pip install Pillow
+#   - 不安装 Pillow 时核心流水线（copy / check-src / build / verify / import）不受影响。

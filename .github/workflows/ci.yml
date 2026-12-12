@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install test dependencies
+        run: pip install pytest Pillow
+      - name: Syntax check (py_compile)
+        run: python -m py_compile tools/*.py examples/make_samples.py tests/*.py
+      - name: Run tests
+        run: pytest -q
+
+  powershell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse PowerShell scripts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $files = Get-ChildItem . -Recurse -Filter *.ps1
+          foreach ($f in $files) {
+            $errs = $null; $toks = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$toks, [ref]$errs) | Out-Null
+            if ($errs.Count -gt 0) {
+              Write-Host $f.FullName
+              $errs | ForEach-Object { Write-Host $_.Message }
+              exit 1
+            }
+          }
+          Write-Host "PS OK"
