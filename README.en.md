@@ -35,7 +35,7 @@ The repository also keeps the self-built 7-stage full-migration pipeline as a **
 
 **The unique one (Mi Mover doesn't have it)**
 
-- ✅ **iPhone video location repair**: after a Mi Mover transfer, iPhone videos show no address in the gallery — because iPhone writes the GPS in its own private tag, while the Xiaomi gallery only reads the Huawei-camera-style tag. `video_gps_bridge.py` reads the original location and rewrites the tag byte-by-byte into the form Xiaomi reads: **zero pixel change, timestamps untouched, filenames and extensions unchanged** (128 real videos repaired on-device, each byte-level verified).
+- ✅ **iPhone video location repair**: after a Mi Mover transfer, iPhone videos show no address in the gallery — because iPhone writes the GPS in its own private tag, while the Xiaomi gallery only reads the Android-common legacy `udta ©xyz` short atom. `video_gps_bridge.py` reads the original location and rewrites the tag byte-by-byte into the form Xiaomi reads: **zero pixel change, timestamps untouched, filenames and extensions unchanged** (128 real videos repaired on-device, each **video-stream MD5** verified).
 
 **Reference-pipeline features (Mi Mover covers these too)**
 
@@ -70,7 +70,7 @@ The repository also keeps the self-built 7-stage full-migration pipeline as a **
 >
 > ```bash
 > python tools/fix_phone_video_gps.py --adb <adb> --phone-dir <phone_video_dir> --scan            # 1. read-only inventory
-> python tools/fix_phone_video_gps.py --adb <adb> --phone-dir <dir> --limit 3                     # 2. pilot 3 videos
+> python tools/fix_phone_video_gps.py --adb <adb> --phone-dir <dir> --limit 3 --backup-dir <backup>   # 2. pilot 3 videos (backup required)
 > python tools/fix_phone_video_gps.py --adb <adb> --phone-dir <dir> --apply --backup-dir <backup> # 3. full run (backup recommended)
 > ```
 >
@@ -130,7 +130,7 @@ One real migration (an iPhone 18 Pro (iOS 26) + iPad (iOS 26) → a REDMI Turbo 
 | Source library | 151 monthly folders, 13,760 source files / 105 GB |
 | Migration result | **13,024 gallery items / 104 GB**, 0 missing, 0 zero-byte files |
 | Motion Photos (Live Photo → Motion Photo) | 665 items, HEVC video **losslessly remuxed**, zero re-encoding |
-| Still photos | 11,776 (HEIC→JPEG + JPG as-is) |
+| Still photos | 11,776 (HEIC→JPEG + JPG as-is; **the v1.0 run converted to JPEG — since v1.2 still HEIC is kept as-is**) |
 | Standalone videos | 583 (originals) |
 | Source compatibility | A mixed library from 10+ device models (iPhone/iPad, multiple Huawei Mate/Pura models, vivo, a 2010 point-and-shoot): photos with capture info are placed by **capture time**; WeChat images / screenshots / downloads that never had capture info fall back to **file time**, preserving their original order |
 | Location info | **92%** of photos carry GPS (the rest had none at the source) |
@@ -140,20 +140,20 @@ One real migration (an iPhone 18 Pro (iOS 26) + iPad (iOS 26) → a REDMI Turbo 
 
 > Why 13,760 source files → 13,024 gallery items: each Live Photo's two files (cover + video) become one Motion Photo, and `.AAE` edit records / `IMG_E*` & `IMG_O*` edited and derived versions are not imported. **No original photo is lost.**
 
-> Added 2026-12-13 (Mi Mover path, tested on-device): the same library moved with "**Mi Mover**" arrived **complete — 13,024 items, timeline and order intact, all features covered**. The only gap: iPhone videos had no location info (128 of 583 videos fixable; all repaired with `video_gps_bridge.py` and confirmed showing addresses on-device; the rest never had location at the source). Conclusion: **Mi Mover covers the whole migration; this repo is only needed for the video-location piece.**
+> Added 2026-12-13 (Mi Mover path, tested on-device): the same library moved with "**Mi Mover**" arrived **complete — 13,024 items, timeline and order intact, all features covered**. The only gap: iPhone videos had no location info — of the 583 videos, **128 lacked the Android-style tag and were all repaired** with `video_gps_bridge.py` (confirmed showing addresses on-device), 290 already carried the standard tag, 162 never had location at the source, 3 were historical false positives. Conclusion: **Mi Mover covers the whole migration; this repo is only needed for the video-location piece.**
 
 ---
 
 ## The Pitfalls We Hit (16 of them, all from the reference pipeline)
 
-> These pitfalls come from **Path B (the self-built pipeline)**. If you move the library with Mi Mover, almost none of them apply — **only pitfall 16 ("videos show no location") remains**, which Path A fixes. The countermeasure for every pitfall is already built into the scripts. **What they share: each one can make a migration "look successful but actually fail".** Detailed troubleshooting: [docs/pitfalls.md](docs/pitfalls.md).
+> These pitfalls come from **Path B (the self-built pipeline)**. If you move the library with Mi Mover, almost none of them apply — **only pitfall 16 ("videos show no location") remains**, which Path A fixes. Most countermeasures are built into the scripts (a few need a manual/admin step, e.g. restarting the service). **What they share: each one can make a migration "look successful but actually fail".** Detailed troubleshooting: [docs/pitfalls.md](docs/pitfalls.md).
 
 **Copy stage**
 
 | Symptom | Root cause | Countermeasure |
 |---|---|---|
 | Whole copy run freezes midway | `CopyHere` has no timeout on certain files | Small batches (10) + hard subprocess timeouts + auto-skip-and-retry |
-| Speed drops from 30 MB/s to 0.5 MB/s | Apple MTP driver degrades over long transfers | Auto-restart `Apple Mobile Device Service` |
+| Speed drops from 30 MB/s to 0.5 MB/s | Apple MTP driver degrades over long transfers | After 3 timeout batches it **exits (code 3) and writes the skip list**; restart `Apple Mobile Device Service` and resume (restart is a manual/Agent step) |
 | File counts match but contents are empty | Zero-byte placeholder files | Delete zero-byte files + recompute missing by name |
 | Whole-folder content mixing (JPEG inside .AAE) | Shell writes scrambled during degradation | Clear the folder, re-copy, content-level verify |
 | iPhone photos not visible on the PC | MTP shuts down after the screen locks | Unlock + Auto-Lock = Never |
@@ -183,7 +183,7 @@ One real migration (an iPhone 18 Pro (iOS 26) + iPad (iOS 26) → a REDMI Turbo 
 
 ## How It Works
 
-**The core mechanism (this repo's unique value), in one paragraph**: video location info exists in three forms — iPhone writes an "Apple-private tag", PC tools write the "standard keyed" form, but the Xiaomi gallery **only reads the legacy Huawei-camera-style short atom**. `video_gps_bridge.py` reads either of the first two and rewrites it byte-by-byte into the third: the video data stream is untouched, only one tag changes, and the gallery immediately shows the address (verified: extension-independent). Byte-level detail: [docs/reference-format.md](docs/reference-format.md) section 8.
+**The core mechanism (this repo's unique value), in one paragraph**: video location info exists in three forms — iPhone writes an "Apple-private tag", PC tools write the "standard keyed" form, but the Xiaomi gallery **only reads the Android-common legacy `udta ©xyz` short atom**. `video_gps_bridge.py` reads either of the first two and rewrites it byte-by-byte into the third: the video data stream is untouched, only one tag changes, and the gallery immediately shows the address (verified: extension-independent). Byte-level detail: [docs/reference-format.md](docs/reference-format.md) section 8.
 
 **The following is the Path B (self-built pipeline) mechanism** — assemble the iPhone's "two-file Live Photo" into the single-file Motion Photo Xiaomi understands, and push everything into the gallery in capture order — **every step verifies itself and stops on the first problem**.
 
@@ -200,7 +200,7 @@ originals  originals     convert    level check items       import      check
 | 1 copy | Copies originals off the iPhone by month (batched + timeouts + resumable) | MTP hangs, speed degradation, zero-byte placeholders |
 | 2 check-src | Validates every original: zero-byte / frame count / file header | Bad videos truncated by iOS "Automatic" mode |
 | 3 build | Live Photo pairs → single-file Motion Photos (HEIC covers converted to JPEG); still photos including HEIC copied as-is; **original filenames kept** + timestamps | Non-compliant HEVC/faststart/XMP, tiny images, lost EXIF |
-| 4 verify | Decodes every JPEG, decodes every Motion Photo video, checks XMP offsets | "File counts match but contents are broken" |
+| 4 verify | Zero-byte check, decodes every Motion Photo video, checks XMP offsets (full JPEG decoding: optional `audit_all.py`) | "File counts match but contents are broken" |
 | 5 pilot | Pushes just 10 items to the phone and waits for **human confirmation** | Discovering playback failures only after a full import |
 | 6 import | Pushes one-by-one in capture order with `touch -t`, resumable | Scrambled order, mid-way failures |
 | 7 verify-phone | Phone-side counts / zero-byte check + triggers media scan | Gallery not showing files, index-cache issues |
