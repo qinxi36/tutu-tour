@@ -6,7 +6,7 @@
 # 支持阶段：check / copy / check-src / build / fix-video / verify / pilot / import / verify-phone / all
 # 各阶段说明：
 #   build      : rebuild_all 重建动图/照片/视频，随后自动跑 heic_exif.py batch 把母版 HEIC 的 EXIF/GPS 注入 build 里的 JPEG
-#   fix-video  : 对 build 目录里的独立视频做"流复制重封装"，只给缺华为同款 udta 式 ©xyz 的视频补位置标签（零转码，mtime 不变）。
+#   fix-video  : 对 build 目录里的独立视频做"流复制重封装"，只给缺安卓通用 udta 式 ©xyz 的视频补位置标签（零转码，mtime 不变）。
 #                它要逐个读取并重写视频文件，所以纳入 all 后整体耗时会明显增加；只想快速重建（不修视频位置）时，
 #                请单独跑 -Phase build（或跳过该阶段），不要跑 all。
 #   all        : check → copy → check-src → build → fix-video → verify → pilot → import → verify-phone
@@ -88,7 +88,7 @@ $script:doBuild = {
     if ($LASTEXITCODE -ne 0) { throw 'HEIC EXIF/GPS 注入失败（heic_exif.py batch），见上方输出' }
 }
 $script:doFixVideo = {
-    # 独立视频补位置标签：只处理缺华为同款 udta 式 ©xyz 的视频，流复制重封装（零转码、mtime 不变、幂等）。
+    # 独立视频补位置标签：只处理缺安卓通用 udta 式 ©xyz 的视频，流复制重封装（零转码、mtime 不变、幂等）。
     # 单独成阶段是为了不改变 build 的语义（build 只做幂等重建，不每次重封装视频）。
     # 纯照片相册（没有独立视频）时 video_gps_bridge 会返回 1，这里必须先判空并跳过，否则全流程被误判失败。
     $vids = @(Get-ChildItem -LiteralPath $build -Recurse -File -ErrorAction SilentlyContinue |

@@ -24,7 +24,7 @@ description: 当需要把 iPhone 实况照片（JPG/HEIC 封面 + MOV 视频）�
 | | 内容 |
 |---|---|
 | 输入 | `<masterDir>` 里的实况对（`IMG_0001.JPG`/`.HEIC` + `IMG_0001.MOV`）、静态照片（HEIC/JPG）、视频 |
-| 输出 | `<buildDir>` 里的小米可导入文件：动态照片单文件（JPEG+XMP+MP4）、JPEG 照片、视频；文件名与原片一致，mtime = 拍摄时间 |
+| 输出 | `<buildDir>` 里的小米可导入文件：动态照片单文件（JPEG+XMP+MP4）、静态照片（**HEIC 原样保留、JPG 原样**；只有动图封面必须转 JPEG）、视频；文件名与原片一致，mtime = 拍摄时间 |
 
 ## 命令
 
