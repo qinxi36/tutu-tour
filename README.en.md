@@ -295,6 +295,10 @@ Mostly for the video locations: Mi Mover moves the library with order intact (te
 
 **One more case**: if Mi Mover damaged some media (a file arrives corrupted or won't play), you can rebuild just those files with Path B's 7-stage pipeline — it then acts as a stand-in for Mi Mover (originals/master backup required). **In our run the 19 Motion Photos damaged by Mi Mover were restored exactly this way.**
 
+**Q0.5: Why not use the Xiaomi Interconnectivity / Mi Share app to move the album?**
+Tested — it is not suitable for moving a whole legacy album library, for three reasons: ① **no reliable bulk transfer**: tens of thousands of photos and thousands of videos are prone to interruptions and failures, which is not what the app is designed for; ② **every photo's and video's "date added" becomes the current day** — the gallery's "recently added" order is lost, so pickers in apps like WeChat also show a scrambled order (the capture timeline itself survives; what is lost is the added-order); ③ **it does not fix iPhone videos showing no location** in the Xiaomi gallery either (same as Mi Mover: the location tag must be rewritten inside the file).
+> Bottom line: Mi Mover remains the recommended way to move the whole library; Mi Share is fine for small, ad-hoc transfers.
+
 **Q1: I have lots of Live Photos — will they be heavily re-encoded?**
 No. HEVC sources are **stream-copied** (lossless); only H.264 sources (older devices / compatibility mode) need HEVC transcoding.
 
