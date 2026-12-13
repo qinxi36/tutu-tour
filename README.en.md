@@ -10,6 +10,8 @@
 
 TutuTour is an **AI-Agent-first** toolkit: to move an iPhone photo library to a Xiaomi phone, the built-in "**Mi Mover**" does the whole job — tested: order stays intact, all features covered. The one thing it cannot do: **iPhone videos arrive with no location info**. TutuTour fixes that with a single command — **without touching a single pixel**.
 
+**Fallback case**: if Mi Mover mangles some media (a photo/video arrives corrupted or won't play), you can re-do just those files with the 7-stage pipeline below — it then acts as a **stand-in for Mi Mover** (you need the originals or a master backup).
+
 The repository also keeps the self-built 7-stage full-migration pipeline as a **reference implementation + field-notes library** (MIT licensed), for those who prefer not to use Mi Mover or want to study how it works.
 
 **How to use it:** hand this repo to an AI Agent that reads AGENTS.md (e.g. DeepSeek Harness, WorkBuddy, Doubao Work) — **humans only review**.
@@ -24,6 +26,7 @@ The repository also keeps the self-built 7-stage full-migration pipeline as a **
 |---|---|---|
 | Move the whole iPhone library to Xiaomi (incl. Live Photos, order intact) | Built-in "**Mi Mover**" (setup wizard on a new phone; `Settings → Additional settings → Mi Mover` on an existing one) | **No** — tested: all 13,024 items moved, order intact, everything covered |
 | **Fix iPhone videos' location info** (videos show no address after moving) | `video_gps_bridge.py` in this repo | **Yes — the one thing Mi Mover can't do, and this repo's unique value** |
+| Some media **arrive corrupted / won't play** after Mi Mover | Rebuild just those files (or the whole library) with the 7-stage pipeline; originals/master backup required | Optional — a **stand-in for Mi Mover** when it misbehaves |
 | Build / study the full pipeline yourself | The 7-stage pipeline here (reference implementation) | Optional |
 
 ---
