@@ -61,7 +61,7 @@ The repository also keeps the self-built 7-stage full-migration pipeline as a **
 3. Send this to your AI assistant:
 
    ```
-   Please visit https://github.com/qinxi36/tutu-tour, read AGENTS.md and manifest.json in the repository, then fix the location info of the iPhone videos in my Xiaomi gallery: first inventory (read-only) which videos are missing location tags and show me the list and counts, wait for my confirmation before changing anything. Requirements: zero pixel change, timestamps unchanged, process in capture order, keep filenames.
+   Please visit https://github.com/qinxi36/tutu-tour, read AGENTS.md and the fix-video-gps skill, then fix the missing location info on the iPhone videos in my Xiaomi gallery: first run a read-only inventory and show me how many videos are missing location; after I confirm, pilot-fix 3 videos (back up the originals first); once I've confirmed the locations show in the gallery, fix the rest in capture-time order. Requirements: zero pixel change, capture time and filenames unchanged, touch only videos that lack location (nothing else); talk to me in plain language and stop for my input whenever something needs me to act.
    ```
 
 4. The Agent inventories first and **stops for your confirmation** before touching anything; you only plug in, unlock, and authorize.
