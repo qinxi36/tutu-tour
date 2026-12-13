@@ -113,6 +113,8 @@ def test_static_heic_is_kept_as_is(tmp_path, monkeypatch):
     assert ei.value.code == 0
 
     out_dir = build / "202401_a"
+    # 文件名与扩展名必须**逐字符**保留（含大小写）——Linux/CI 区分大小写，这里显式断言实际文件名
+    assert [p.name for p in out_dir.iterdir()] == ["IMG_0001.HEIC"]
     assert not (out_dir / "IMG_0001.jpg").exists()          # 不再生成 JPEG
     out = out_dir / "IMG_0001.HEIC"
     assert out.is_file() and out.read_bytes() == original    # 原样复制、零重编码

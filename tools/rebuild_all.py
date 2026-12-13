@@ -200,11 +200,11 @@ def main():
                 continue
             try:
                 src = os.path.join(sdir, images[base])
-                ext = os.path.splitext(images[base])[1].lower()
                 # 静态照片**原样复制**（含 HEIC/HEIF）：小米系统相册能直接显示 HEIC，
                 # 硬性要求只有"动图封面必须 JPEG"（见上面的 pairs 分支）。保留 HEIC 可省一次重编码、
                 # EXIF/GPS 原样保留，也就不需要 heic_exif 再注入。
-                out_name, dt = name_for(base, ext)
+                # 扩展名保持原样（含大小写）：文件名一个字都不改。
+                out_name, dt = name_for(base, os.path.splitext(images[base])[1])
                 out_path = os.path.join(odir, out_name)
                 shutil.copyfile(src, out_path)
                 os.utime(out_path, (dt.timestamp(), dt.timestamp()))
