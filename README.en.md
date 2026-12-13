@@ -56,12 +56,14 @@ The repository also keeps the self-built 7-stage full-migration pipeline as a **
 
 **Path A (recommended): Mi Mover + fix video locations**
 
+> **No coding needed, and no Git install**: the AI assistant downloads the repo as a ZIP archive (or tells you to click `Code → Download ZIP` if GitHub is unreachable). Fixing video locations works on **both Windows and macOS** and needs only three tools (Python, ffmpeg, adb — the assistant lists what's missing and installs after your approval).
+
 1. Move the iPhone library over with the built-in "**Mi Mover**" (tested: 13,024 items, order intact);
 2. Connect the Xiaomi to the PC with a cable: Settings → Additional settings → Developer options → enable **USB debugging**, and tap "Allow" on the phone prompt;
 3. Send this to your AI assistant:
 
    ```
-   Please first visit https://github.com/qinxi36/tutu-tour and read AGENTS.md. In the first round, do not download any software and do not change any file: first confirm the situation with me in plain language (just topping up iPhone video locations after Mi Mover, or did Mi Mover damage some photos/videos that need rebuilding), then check which tools my PC is missing and give me the list; wait for my approval before downloading and installing. Once installed, walk me through the phone switches and connecting the phone (Xiaomi or iPhone), or tell me where the photos/videos are; then run a read-only inventory, pilot-fix 3 videos with backups, and only fix all after I confirm in the gallery. Requirements: zero pixel change, capture time and filenames unchanged, full run in capture-time order. Talk to me in plain language and stop for my input whenever something needs me to act.
+   Please first visit https://github.com/qinxi36/tutu-tour and read AGENTS.md. In the first round, do not download any software and do not change any file (get the code as a ZIP archive — do not make me install Git; if GitHub is unreachable, tell me how to download the ZIP manually and hand it over): first confirm the situation with me in plain language (just topping up iPhone video locations after Mi Mover, or did Mi Mover damage some photos/videos that need rebuilding), then check which tools my computer is missing and give me the list; wait for my approval before downloading and installing. Once installed, walk me through the phone switches and connecting the phone (Xiaomi or iPhone), or tell me where the photos/videos are; then run a read-only inventory, pilot-fix 3 videos with backups, and only fix all after I confirm in the gallery. Talk to me in plain language and stop for my input whenever something needs me to act.
    ```
 
 4. The Agent inventories first and **stops for your confirmation** before touching anything; you only plug in, unlock, and authorize.
@@ -77,6 +79,8 @@ The repository also keeps the self-built 7-stage full-migration pipeline as a **
 > The script only moves bytes around (pull / push / `touch -t` / media scan) and compares video-stream md5 before/after; all format surgery lives in `tools/video_gps_bridge.py`. Details: [skills/fix-video-gps/SKILL.md](skills/fix-video-gps/SKILL.md).
 
 **Path B: skip Mi Mover, let an Agent run the full pipeline (reference implementation)**
+
+> **Platform note**: Path B's "copy originals straight from the iPhone" step is **Windows-only** (it relies on system MTP). On macOS, first export the originals with the Photos app (File → Export → Export Unmodified Original), hand the folder to the Agent, and start from the "check-src" stage.
 
 1. Open your AI assistant and **copy-paste this message**:
 

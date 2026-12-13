@@ -21,9 +21,9 @@
 
 收到迁移任务后，**不得**直接开始任何耗时操作（拷贝/构建/导入/下载/安装/改动文件）。按以下顺序执行：
 
-0. **第一轮禁止动作（硬性，违反即失败）**：**不下载任何软件、不安装任何工具、不改动任何文件**（电脑和手机都算）。第一轮只做三件事——确认场景、只读检查环境、列出缺的工具清单——然后停下等人类同意。
-1. **复述任务 + 确认场景**：用一句话说明目标，并用**大白话**确认人类属于哪种情况，**不要假设、等人类回答**：**A. 刚用「小米换机」搬完，只想补 iPhone 视频的位置信息**（走 §2.1，首选）；**B. 换机把个别照片/视频弄坏了**（转换后损坏、无法播放），需要重做这些文件（走 §2，替代方案）；**C. 不想用换机、要全流程迁移**（走 §2）。
-2. **只读环境检查 + 缺工具清单**：按下方自检表的"通用环境项"做**只读**检查（python / ffmpeg / adb / 磁盘 / config.json），把**缺哪些工具、用来做什么、怎么装**列成清单给人类（大白话、不贴命令、不贴版本号），**等人类明确同意后再下载安装**；安装需要管理员权限或重启时报备并再征得同意。
+0. **第一轮禁止动作（硬性，违反即失败）**：**不下载任何软件、不安装任何工具、不改动任何文件**（电脑和手机都算）；**不要要求人类安装 Git**（获取代码见 §0.0.2，直接下 ZIP）。第一轮只做三件事——确认场景、只读检查环境、列出缺的工具清单——然后停下等人类同意。
+1. **复述任务 + 确认场景**：用一句话说明目标，并用**大白话**确认人类属于哪种情况，**不要假设、等人类回答**：**A. 刚用「小米换机」搬完，只想补 iPhone 视频的位置信息**（走 §2.1，首选）；**B. 换机把个别照片/视频弄坏了**（转换后损坏、无法播放），需要重做这些文件（走 §2，替代方案）；**C. 不想用换机、要全流程迁移**（走 §2）。顺便用大白话说明平台差异：方案一（只补视频地点）**Windows / Mac 都能做**；方案二里"直连 iPhone 拷原片"目前只有 Windows 能做，Mac 可以先用系统「照片」App 导出原片，再从「检查原片」开始。
+2. **只读环境检查 + 缺工具清单**：按下方自检表的"通用环境项"做**只读**检查（python / ffmpeg / adb / 磁盘 / config.json），把**缺哪些工具、用来做什么、怎么装**列成清单给人类（大白话、不贴命令、不贴版本号）。**真正可能需要安装的只有三样：Python 3.9+、ffmpeg、adb**——**不要出现 Git**，也**不要把 PowerShell / curl / unzip 算作待装工具**（系统自带）。**等人类明确同意后再下载安装**；安装需要管理员权限或重启时报备并再征得同意。
 3. **装好后一步步教人类操作**（按 0.0.1 大白话）：怎么开手机开关（开发者选项 / USB 调试 / 允许调试）、什么时候连哪台手机（小米或苹果）、或者让人类直接告诉你照片/视频所在位置；**每步只讲一件事，等人类回复"好了"再继续**。
 4. **立即停止**，等人类回复「准备好了」；
 5. 人类确认后，执行下方自检表（每条都有具体命令，几分钟内出结果），并输出准备清单（务必按 0.0.1 的大白话模板，禁止术语），让人类逐项准备：
@@ -51,7 +51,7 @@
 
 【先说结论】把 iPhone 相册搬到小米，最省事的是手机自带的「小米换机」——顺序不会乱、功能全覆盖（实测过）。它唯一做不到的：iPhone 视频搬过去后没有位置信息。这个我可以补。
 
-【第一轮我先不动手】我不下载任何软件、也不改动任何文件：先跟你确认是哪种情况、检查电脑缺什么工具，列清单给你看，你同意了再装。
+【第一轮我先不动手】我不下载任何软件、也不改动任何文件：先跟你确认是哪种情况、检查电脑缺什么工具，列清单给你看，你同意了再装。（代码我直接下 ZIP 就行，或者你在浏览器点 Code → Download ZIP，**不用你装 Git**。）
 
 【方案一（推荐）】你用「小米换机」把相册搬到小米 → 把小米用数据线连上电脑（按下面第 6、7 步开好开关）→ 我先盘点哪些视频缺位置、把清单和数量给你看，你确认后我再修。视频画面一帧不动、时间不变、文件名不改。
 
@@ -82,7 +82,7 @@ iPhone 上（只有方案二需要）：
 
 | 检查项 | 命令 | 期望 |
 |---|---|---|
-| PowerShell | `$PSVersionTable.PSVersion.Major` | ≥ 5 |
+| PowerShell | `$PSVersionTable.PSVersion.Major` | ≥ 5（**仅方案二 / Windows 需要；方案一（修视频位置）不需要**） |
 | ffmpeg | `ffmpeg -version`（PATH 不可用则用 config.json 的 ffmpeg 绝对路径） | 含 `libx265`（`ffmpeg -encoders \| findstr libx265`） |
 | Python | `python --version`（PATH 不可用则用 config.json 的 python 绝对路径） | ≥ 3.9 |
 | adb | `adb devices`（PATH 不可用则用 config.json 的 adb 绝对路径） | copy 前：命令可执行即可；pilot/import 前：出现 `<serial>\tdevice` |
@@ -92,7 +92,30 @@ iPhone 上（只有方案二需要）：
 | iPhone 设置 | 人工确认 | 「照片 → 传输到 Mac 或 PC」= **保留原片**；「自动锁定」= **永不**；iCloud 照片 =「下载并保留原片」且下载完成 |
 | 小米 | `adb devices` | **pilot/import 阶段前**：设备在线，且已开启「USB 调试」与「USB 调试（安全模式）」并授权 |
 
-**通用环境项（PowerShell/ffmpeg/Python/adb/磁盘/config.json）任一不满足 → 停止，输出缺失项，不要继续。设备项在其对应阶段开始前不满足 → 停止并提示人类连接对应设备（不需要两台同时在线）。**
+**通用环境项（ffmpeg / Python / adb / 磁盘 / config.json；方案二另加 PowerShell）任一不满足 → 停止，输出缺失项，不要继续。方案一（修视频位置）只需要 Python 3.9+ / ffmpeg / adb，Windows、macOS 均可，且不需要 PowerShell。设备项在其对应阶段开始前不满足 → 停止并提示人类连接对应设备（不需要两台同时在线）。**
+
+### 0.0.2 获取仓库代码（**不需要 Git**，不要把 Git 列进安装清单）
+
+人类是非开发用户时，**不要默认 `git clone`**，更不要因为本机没有 Git 就要求安装。按顺序选最省事的方式：
+
+1. **直接下载源码压缩包**（推荐，系统自带工具即可）：
+
+   - Windows（PowerShell 系统自带，无需安装任何东西）：
+     ```powershell
+     Invoke-WebRequest -Uri 'https://github.com/qinxi36/tutu-tour/archive/refs/heads/main.zip' -OutFile "$env:TEMP\tutu-tour.zip"
+     Expand-Archive -LiteralPath "$env:TEMP\tutu-tour.zip" -DestinationPath "$env:TEMP\tutu-tour" -Force
+     ```
+   - macOS（curl + unzip 系统自带）：
+     ```bash
+     curl -L -o /tmp/tutu-tour.zip https://github.com/qinxi36/tutu-tour/archive/refs/heads/main.zip
+     unzip -q -o /tmp/tutu-tour.zip -d /tmp/tutu-tour
+     ```
+2. **当前环境连不上 GitHub 时**：不要反复重试、也不要让人类装代理/VPN，直接用大白话引导：
+   「在浏览器打开 https://github.com/qinxi36/tutu-tour ，点绿色的 `Code` → `Download ZIP`，解压后把那个文件夹的路径发给我（或直接把文件夹拖给我）」。
+3. 拿到目录后，后续命令把 `<repo>` 替换成解压出来的 `tutu-tour-main` 目录；只读读取 AGENTS.md / skills / tools，**不改动仓库文件**（除非人类明确要求）。
+4. **不要用 git 相关命令**（clone / fetch / pull）；要最新版就重新下载 ZIP 覆盖。
+
+> 安装清单里**永远不要出现 Git**；真正可能需要装的只有 Python 3.9+、ffmpeg（含 libx265）、adb 三样。
 
 ---
 
@@ -141,6 +164,8 @@ iPhone 上（只有方案二需要）：
 | 5 | **pilot** | `powershell -File scripts/导入试点.ps1 -SrcDir <buildDir> -RemoteDir <phoneDir>/Pilot -Count 10 -Adb <adb>` | **adb 设备在线**；推送成功数 == 试点数；**端侧 `find '<phoneDir>/Pilot' -type f \| wc -l` == 试点数**；人工确认动态照片能播、方向/时间正确 | 不动手机数据，回到 check-src/build/verify 排查，勿继续全量 |
 | 6 | **import** | `powershell -File scripts/导入全部_按时间顺序.ps1 -ImportRoot <buildDir> -RemoteRoot <phoneDir> -Adb <adb> -Flat` | **adb 设备在线**；手机端 `find ... -type f \| wc -l` == 本地文件数；推送失败 = 0 | 重跑（断点续跑，`_导入状态.csv` 去重） |
 | 7 | **verify-phone** | 见下方命令组 | 文件数一致且 > 0；0 字节 == 0；MediaStore 已扫描 | 删除 0 字节文件后按时间顺序重推缺失文件 |
+
+> **平台**：copy / check-src 的"直连 iPhone 拷原片"依赖 Windows 系统 MTP；macOS 可先用系统「照片」App 把原片导出到硬盘（「文件 → 导出 → 导出未修改的原片」），再从 check-src 阶段开始。
 
 > build 之后、pilot 之前（或全量导入后发现视频无位置信息时）：`python tools/video_gps_bridge.py --root <buildDir> --ffmpeg <ffmpeg>`（幂等；可先 `--dry-run` 盘点）。只给"缺安卓通用 udta 式 ©xyz"的独立视频补标签（流复制零转码 + 字节手术、mtime 不变）；已标准/无位置信息的视频一个字节不动。修改过 buildDir 的视频后需重新 import 该文件并触发扫描。
 
