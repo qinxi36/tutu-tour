@@ -7,7 +7,7 @@ r"""HEIC EXIF 提取 + 注入 JPEG（修复 HEIC→JPEG 转换丢失 GPS/EXIF �
   python heic_exif.py inject <src.heic> <dst.jpg>         # 把 HEIC 的 EXIF 注入 JPEG（保留 JPEG 其它内容）
   python heic_exif.py batch --src-master <dir> --build <dir>   # 批量修复（按 base 名匹配）
 
-约定（v1.2.2 起，接进一键迁移后必须遵守）：
+约定（v1.2.0 起，接进一键迁移后必须遵守）：
   - **覆写 JPEG 时保留原文件 mtime**：build 产物的 mtime = 拍摄时间，导入脚本按它排序；
     旧实现直接 `open(..., "wb")` 会把 mtime 刷成当前时刻，导致导入顺序被打乱。
   - **默认把注入的 EXIF Orientation 置 1**：ffmpeg 解码 HEIC 时旋转已烘焙进像素

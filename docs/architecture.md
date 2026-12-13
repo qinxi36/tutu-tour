@@ -153,7 +153,7 @@ ffmpeg 转 HEIC→JPEG 时**不保留 EXIF**（GPS/型号/拍摄时间全丢）�
 3. 按最佳方向旋转像素 → 重编码 JPEG（quality 95）→ EXIF 用 HEIC 原片的（保留 GPS 等），**Orientation 强制设为 1**；
 4. 动图重新封装：新封面 + 原 XMP + **原视频（不重编码）**。
 
-> v1.2.2 起 `heic_exif.py` 的 `inject` / `batch` **默认也把 Orientation 置 1**（命令行 `--keep-orientation` 可保留原值），并且覆写 JPEG 时**保留原 mtime**——它被串进 `一键迁移.ps1` 的 build 阶段后，必须与"mtime = 拍摄时间、像素已烘焙转正"这两条约定保持一致。
+> v1.2.0 起 `heic_exif.py` 的 `inject` / `batch` **默认也把 Orientation 置 1**（命令行 `--keep-orientation` 可保留原值），并且覆写 JPEG 时**保留原 mtime**——它被串进 `一键迁移.ps1` 的 build 阶段后，必须与"mtime = 拍摄时间、像素已烘焙转正"这两条约定保持一致。
 
 实测效果：即使播放器忽略 EXIF，像素方向依然正确（样本比对 MSE=0.0）。
 
