@@ -59,14 +59,14 @@ The repository also keeps the self-built 7-stage full-migration pipeline as a **
 > **No coding needed, and no Git install**: the AI assistant downloads the repo as a ZIP archive (or tells you to click `Code → Download ZIP` if GitHub is unreachable). Fixing video locations works on **both Windows and macOS** and needs only three tools (Python, ffmpeg, adb — the assistant lists what's missing and installs after your approval).
 
 1. Move the iPhone library over with the built-in "**Mi Mover**" (tested: 13,024 items, order intact);
-2. Connect the Xiaomi to the PC with a cable: Settings → Additional settings → Developer options → enable **USB debugging**, and tap "Allow" on the phone prompt;
-3. Send this to your AI assistant:
+2. Send this to your AI assistant (it confirms the situation, lists missing tools for your approval, then **walks you through connecting the phone step by step**):
 
    ```
    Please first visit https://github.com/qinxi36/tutu-tour and read AGENTS.md. In the first round, do not download any software and do not change any file (get the code as a ZIP archive — do not make me install Git; if GitHub is unreachable, tell me how to download the ZIP manually and hand it over): first confirm the situation with me in plain language (just topping up iPhone video locations after Mi Mover, or did Mi Mover damage some photos/videos that need rebuilding), then check which tools my computer is missing and give me the list; wait for my approval before downloading and installing. Once installed, walk me through the phone switches and connecting the phone (Xiaomi or iPhone), or tell me where the photos/videos are; then run a read-only inventory, pilot-fix 3 videos with backups, and only fix all after I confirm in the gallery. Talk to me in plain language and stop for my input whenever something needs me to act.
    ```
 
-4. The Agent inventories first and **stops for your confirmation** before touching anything; you only plug in, unlock, and authorize.
+3. **Follow the Agent's guidance to connect the phone**: Settings → Additional settings → Developer options → enable **USB debugging**, and tap "Allow" on the phone prompt — it gives you one step at a time;
+4. The Agent inventories first and **stops for your confirmation** before touching anything; you only follow the guidance.
 
 > Prefer doing it yourself (developers)? A wrapper script walks the "inventory → pilot → full" steps without hand-built adb commands:
 >
@@ -85,7 +85,7 @@ The repository also keeps the self-built 7-stage full-migration pipeline as a **
 1. Open your AI assistant and **copy-paste this message**:
 
    ```
-   Please visit https://github.com/qinxi36/tutu-tour, read AGENTS.md and manifest.json in the repository, then migrate my iPhone photo library (including Live Photos) to my Xiaomi phone following the 7 stages. Self-check each stage and only move on once its pass criteria are met; whenever you need me to do or confirm something, stop and give me a checklist first.
+   Please visit https://github.com/qinxi36/tutu-tour, read AGENTS.md and manifest.json. In the first round, do not download any software or change any file (get the code as a ZIP archive — do not make me install Git; if GitHub is unreachable, tell me how to download the ZIP manually and hand it over). Then migrate my iPhone photo library (including Live Photos) to my Xiaomi phone following the 7 stages: self-check each stage and only move on once its pass criteria are met; whenever you need me to do or confirm something, stop and give me a checklist first.
    ```
 
 2. The Agent restates the task and gives you a preparation checklist, then stops and waits;
@@ -170,7 +170,7 @@ One real migration (an iPhone 18 Pro (iOS 26) + iPad (iOS 26) → a REDMI Turbo 
 | Motion Photo "plays a split second then freezes" | ① video is H.264 ② video truncated ③ moov at the end | Keep/convert to HEVC + "Keep Originals" + faststart |
 | Live Photo video only 0.36 s (11-12 frames) | iOS "Transfer = Automatic" transcodes and truncates | Switch to "Keep Originals" and re-copy |
 | Gallery shows **no location** | HEIC→JPEG drops EXIF/GPS | Inject from originals with `heic_exif.py` |
-| Videos show **no location** (photos do) | Apple writes video GPS in a private tag, and Xiaomi only reads the Huawei-style tag | `video_gps_bridge.py` adds the Huawei-style tag (no pixel change) |
+| Videos show **no location** (photos do) | Apple writes video GPS in a private tag, and Xiaomi only reads the Android-common legacy `udta ©xyz` tag | `video_gps_bridge.py` adds that tag (no pixel change) |
 | HEIC converts to a 512×512 thumbnail | `ffmpeg -map 0:v:0` grabs the thumbnail stream | **Don't use `-map`** |
 | Photos rotated 90°/180° | EXIF Orientation double-rotation | **Bake orientation into pixels** against the old master, Orientation = 1 |
 
@@ -300,7 +300,7 @@ No. HEVC sources are **stream-copied** (lossless); only H.264 sources (older dev
 > Want still photos converted to JPEG too? `rebuild_all.py` copies them as-is; you'd add a conversion step yourself. The default keeps HEIC (one less re-encode, 30–50% smaller) — the trade-off is that HEIC needs extra support in some older apps and on Windows.
 
 **Q3: Many photos show no location in the Xiaomi gallery?**
-Three cases: ① lost when a Motion Photo cover was converted HEIC→JPEG → inject from the originals with `heic_exif.py batch` (already automatic in `一键迁移.ps1`; still HEIC photos are not converted, so nothing is lost); ② the source file never had GPS (old cameras / screenshots / downloaded images) → unrecoverable, which is normal; ③ iPhone videos: the GPS sits in an Apple-private tag, and the Xiaomi gallery only reads the Huawei-style tag → `video_gps_bridge.py` adds it automatically (also works for videos moved over by Mi Mover).
+Three cases: ① lost when a Motion Photo cover was converted HEIC→JPEG → inject from the originals with `heic_exif.py batch` (already automatic in `一键迁移.ps1`; still HEIC photos are not converted, so nothing is lost); ② the source file never had GPS (old cameras / screenshots / downloaded images) → unrecoverable, which is normal; ③ iPhone videos: the GPS sits in an Apple-private tag, and the Xiaomi gallery only reads the Android-common legacy `udta ©xyz` tag → `video_gps_bridge.py` adds it automatically (also works for videos moved over by Mi Mover).
 
 **Q4: The order is wrong after import — what now?**
 Delete the target folder on the phone and re-run the import stage (the script pushes one-by-one in capture order, resumable). Never use bulk folder copy.

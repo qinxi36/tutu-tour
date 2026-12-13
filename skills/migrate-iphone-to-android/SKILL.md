@@ -12,13 +12,13 @@ description: 当用户要按 7 阶段流水线把 iPhone 相册（含实况照�
 
 - 整个 iPhone 相册（含实况照片）迁移到小米手机，需要"动态照片"原生可播；
 - 要求：视频零转码（源为 HEVC）、EXIF/GPS 保留、方向正确、相册添加顺序 = 拍摄顺序；
-- 由 AI Agent 自动执行，人类只做 review。
+- 由 AI Agent 自动执行，用户只做 review。
 
 ## 前置条件
 
-0. **第一轮不下载、不安装、不改动任何文件**：先按 AGENTS.md §0.0 确认场景（A 只补视频位置 / B 重做被换机弄坏的文件 / C 全流程）、只读检查环境、列缺工具清单，等人类同意后再安装；
+0. **第一轮不下载、不安装、不改动任何文件**：先按 AGENTS.md §0.0 确认场景（A 只补视频位置 / B 重做被换机弄坏的文件 / C 全流程）、只读检查环境、列缺工具清单，等用户同意后再安装；
 1. 读完 [AGENTS.md](../../AGENTS.md) 的「0. 环境自检」，全部通过；
-2. `config.json` 已由人类填写（masterDir / buildDir / phoneDir / timeCsv / adb / ffmpeg / python）；
+2. `config.json` 已由用户填写（masterDir / buildDir / phoneDir / timeCsv / adb / ffmpeg / python）；
 3. iPhone：「传输到 Mac 或 PC = **保留原片**」、解锁、自动锁定 = 永不、iCloud 照片已「下载并保留原片」（copy 阶段前连接即可）；
 4. 小米：「USB 调试」与「USB 调试（安全模式）」开启并授权（pilot/import 阶段前连接即可，无需与 iPhone 同时在线）；
 5. 电脑可用磁盘 ≥ 相册体积 × 2（可分两块盘：masterDir 一份 + buildDir 一份；105 GB 相册实测约占 210 GB）。
@@ -55,8 +55,8 @@ description: 当用户要按 7 阶段流水线把 iPhone 相册（含实况照�
 - [ ] 母版 / build / 手机三端文件数一致；0 字节 = 0
 - [ ] 动图数 = 源实况对数；verify 异常 = 0（或仅短片段白名单）
 - [ ] 人工抽查 ≥ 5 个不同年份动图完整播放；时间轴按拍摄日期分布
-- [ ] 向人类输出各阶段统计数字与人工验收项清单
+- [ ] 向用户输出各阶段统计数字与人工验收项清单
 
 ## 故障处理
 
-遇到任何症状，先查 [docs/pitfalls.md](../../docs/pitfalls.md) 的「症状→根因→对策」表与故障决策树；仍无法定位时，输出：症状、已排除项、相关阶段日志，再请求人类介入。
+遇到任何症状，先查 [docs/pitfalls.md](../../docs/pitfalls.md) 的「症状→根因→对策」表与故障决策树；仍无法定位时，输出：症状、已排除项、相关阶段日志，再请求用户介入。
