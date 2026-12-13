@@ -286,7 +286,7 @@ Yes — only for the video locations: Mi Mover moves the whole library (order in
 No. HEVC sources are **stream-copied** (lossless); only H.264 sources (older devices / compatibility mode) need HEVC transcoding.
 
 **Q2: My originals are HEIC — why do they become JPEG after migration?**
-Xiaomi's HEIC compatibility is unstable, so photos are uniformly converted to JPEG (visually lossless). Location and capture time are restored from the originals: the build stage of `一键迁移.ps1` now runs `heic_exif.py batch` automatically; if you run `rebuild_all.py` by hand, run `heic_exif.py batch` afterwards.
+The build stage converts photos to JPEG for two reasons: (1) Motion Photo covers must be JPEG (Xiaomi's format is JPEG + XMP + embedded MP4); (2) a uniform format keeps sharing, older apps and PC tools predictable. **It is not because Xiaomi cannot read HEIC** — HEIC is iPhone's default format and the Xiaomi system gallery recognises and indexes it (the HEIC photos already on the phone are read directly). Location and capture time are restored from the originals: the build stage of `一键迁移.ps1` now runs `heic_exif.py batch` automatically; if you run `rebuild_all.py` by hand, run `heic_exif.py batch` afterwards.
 
 **Q3: Many photos show no location in the Xiaomi gallery?**
 Three cases: ① lost during HEIC→JPEG conversion → inject from the originals with `heic_exif.py batch` (already automatic in `一键迁移.ps1`); ② the source file never had GPS (old cameras / screenshots / downloaded images) → unrecoverable, which is normal; ③ iPhone videos: the GPS sits in an Apple-private tag, and the Xiaomi gallery only reads the Huawei-style tag → `video_gps_bridge.py` adds it automatically (also works for videos moved over by Mi Mover).

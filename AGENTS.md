@@ -138,7 +138,7 @@ iPhone 上（只有方案二需要）：
 | 6 | **import** | `powershell -File scripts/导入全部_按时间顺序.ps1 -ImportRoot <buildDir> -RemoteRoot <phoneDir> -Adb <adb> -Flat` | **adb 设备在线**；手机端 `find ... -type f \| wc -l` == 本地文件数；推送失败 = 0 | 重跑（断点续跑，`_导入状态.csv` 去重） |
 | 7 | **verify-phone** | 见下方命令组 | 文件数一致且 > 0；0 字节 == 0；MediaStore 已扫描 | 删除 0 字节文件后按时间顺序重推缺失文件 |
 
-> build 之后、pilot 之前（或全量导入后发现视频无位置信息时）：`python tools/video_gps_bridge.py --root <buildDir> --ffmpeg <ffmpeg>`（幂等；可先 `--dry-run` 盘点）。只给"缺华为同款 udta 式 ©xyz"的独立视频补标签（流复制零转码 + 字节手术、mtime 不变）；已标准/无位置信息的视频一个字节不动。修改过 buildDir 的视频后需重新 import 该文件并触发扫描。
+> build 之后、pilot 之前（或全量导入后发现视频无位置信息时）：`python tools/video_gps_bridge.py --root <buildDir> --ffmpeg <ffmpeg>`（幂等；可先 `--dry-run` 盘点）。只给"缺安卓通用 udta 式 ©xyz"的独立视频补标签（流复制零转码 + 字节手术、mtime 不变）；已标准/无位置信息的视频一个字节不动。修改过 buildDir 的视频后需重新 import 该文件并触发扫描。
 
 **防假绿三重判定**：每个阶段的通过 = ① 退出码为 0 ② 报告内容符合上表 ③ 端侧实际数量符合上表。三者任一不符即视为该阶段失败（如：build 报告"0 个文件夹"、verify 报告"总文件 0"、pilot 在设备离线时"已推送 N 个"——一律判失败）。
 
@@ -170,7 +170,7 @@ adb shell "am broadcast -a android.intent.action.MEDIA_MOUNTED -d file:///sdcard
 
 流程（同样适用 §0.0 的"先停下等确认"与 0.0.1 的大白话沟通）：
 
-1. **只读盘点（先于一切写入）**：`adb shell "find <视频目录> -type f \( -iname '*.mp4' -o -iname '*.mov' \)"` 拿视频清单 → 逐个文件**内容分类**（已有华为同款 udta 式 ©xyz / 缺但可修 / 源头无位置信息），分类标准与 `tools/video_gps_bridge.py` 的 `classify()` 一致（把文件拉到电脑后用 `--dry-run` 跑即可）→ 把分类数量与清单给人类，**停下等确认**；
+1. **只读盘点（先于一切写入）**：`adb shell "find <视频目录> -type f \( -iname '*.mp4' -o -iname '*.mov' \)"` 拿视频清单 → 逐个文件**内容分类**（已有安卓通用 udta 式 ©xyz / 缺但可修 / 源头无位置信息），分类标准与 `tools/video_gps_bridge.py` 的 `classify()` 一致（把文件拉到电脑后用 `--dry-run` 跑即可）→ 把分类数量与清单给人类，**停下等确认**；
 2. **试点（人类确认后）**：先处理 2-3 个（PC 端目录：`video_gps_bridge.py --limit 3`；手机端文件：`adb pull` → `video_gps_bridge.fix_file()` → `adb push` 回原路径）→ 人类在相册「详情」确认这 2-3 个视频显示位置后，再全量；
 3. **全量**：其余文件同样处理。手机端替换铁律：按拍摄时间（文件 mtime）升序**逐个** `adb push` 覆盖 + `touch -t` 恢复 mtime + 逐文件 `MEDIA_SCANNER_SCAN_FILE` 广播；文件名与扩展名**不改**（.mov 与 .mp4 实测都能显示位置）；
 4. **核对**：手机端视频文件数不变；媒体库视频表行数不变且无重复 `_data`（`content query --uri content://media/external/video/media | grep -c '^Row:'`）；抽查 2-3 个不同年份视频人工确认；
@@ -200,7 +200,7 @@ adb shell "am broadcast -a android.intent.action.MEDIA_MOUNTED -d file:///sdcard
 7. **导入顺序**：先按文件名时间全局升序排序，再**逐个** `adb push` + `touch -t`；禁止文件夹批量拷贝。
 8. **不要删除 iPhone 上的任何文件**（全部只读）。
 9. 编辑版 `IMG_E*`、`IMG_O*`（编辑/衍生产物）、`*.AAE` 不导入（iOS 编辑关系无法跨系统保留，按"保动态"策略只导入原图对）。
-10. **独立视频的位置信息必须写成华为同款 udta 短原子 `©xyz`**（`[size]'©xyz' <len:2> 15 c7 "<ISO6709>" 00`，udta 直接子原子；`<len:2>` 为 2 字节大端长度 = ISO6709 字符串字节数——只写经纬度 18 字节、带海拔 26 字节；小米相册实测对长度头偏宽容（声明 18 / 正文 26 能显示；2026-12-13 真机验证**声明 26 / 正文 26 同样能显示地址**），工具按规范写**真实长度**）。小米相册**只认这种**：苹果私有标签 `com.apple.quicktime.location.ISO6709` 与 ffmpeg 的 ilst 键值 `©xyz` 都不读；相册直接读文件，MediaStore 的 lat/long 与扫描不参与。build 后跑 `video_gps_bridge.py`（流复制 + 字节手术，幂等，只改缺 udta 式标签的视频）。
+10. **独立视频的位置信息必须写成安卓通用 udta 短原子 `©xyz`**（`[size]'©xyz' <len:2> 15 c7 "<ISO6709>" 00`，udta 直接子原子；`<len:2>` 为 2 字节大端长度 = ISO6709 字符串字节数——只写经纬度 18 字节、带海拔 26 字节；小米相册实测对长度头偏宽容（声明 18 / 正文 26 能显示；2026-12-13 真机验证**声明 26 / 正文 26 同样能显示地址**），工具按规范写**真实长度**）。小米相册**只认这种**：苹果私有标签 `com.apple.quicktime.location.ISO6709` 与 ffmpeg 的 ilst 键值 `©xyz` 都不读；相册直接读文件，MediaStore 的 lat/long 与扫描不参与。build 后跑 `video_gps_bridge.py`（流复制 + 字节手术，幂等，只改缺 udta 式标签的视频）。
 
 ---
 
@@ -214,7 +214,7 @@ adb shell "am broadcast -a android.intent.action.MEDIA_MOUNTED -d file:///sdcard
 | JPEG | GDI+/PIL 完整解码 | 无异常 |
 | 文件时间 | 文件 mtime vs 拍摄时间 | 误差 0（本地时区） |
 | GPS | HEIC 来源照片 | 源 HEIC 有 GPS 则输出 JPEG 必须有（heic_exif 注入） |
-| 视频 GPS | 独立视频 | 必须有**华为同款 udta 短原子 `©xyz`**（`[size]'©xyz' <len:2> 15 c7 "<ISO6709>" 00`；`<len:2>` = ISO6709 字符串字节数，仅经纬度 18 / 带海拔 26；仅 ilst 键值形式小米不读，video_gps_bridge.py 补齐） |
+| 视频 GPS | 独立视频 | 必须有**安卓通用 udta 短原子 `©xyz`**（`[size]'©xyz' <len:2> 15 c7 "<ISO6709>" 00`；`<len:2>` = ISO6709 字符串字节数，仅经纬度 18 / 带海拔 26；仅 ilst 键值形式小米不读，video_gps_bridge.py 补齐） |
 
 > 阈值对照：**源视频 ≥ 20 帧**（check-src）；**动图内嵌视频 ≥ 15 帧且时长 ≥ 1.0s**（build 内部与 verify 同标准）；短于 1.0s 的源片段豁免帧数阈值但需人工确认非损坏。
 
@@ -240,7 +240,7 @@ adb shell "am broadcast -a android.intent.action.MEDIA_MOUNTED -d file:///sdcard
 └─ 检查源文件是否 0 字节/截断
 
 视频在相册没有位置信息
-├─ 缺华为同款 udta 式 ©xyz（有苹果私有标签或仅 ilst 键值 ©xyz）？ → video_gps_bridge.py 补写（流复制 + 字节手术）→ 重推该文件 + 触发扫描
+├─ 缺安卓通用 udta 式 ©xyz（有苹果私有标签或仅 ilst 键值 ©xyz）？ → video_gps_bridge.py 补写（流复制 + 字节手术）→ 重推该文件 + 触发扫描
 ├─ 已有 udta 式 ©xyz 但不显示 → 触发扫描 → pm clear com.miui.gallery → 重启相册
 └─ 任何位置标签都没有 → 源头本身没有位置信息，属正常
 
@@ -292,5 +292,5 @@ adb 起不来（cannot open ... adb.log: Permission denied）
 - [ ] verify：动图异常 = 0（或仅"短于 1.0s 源片段"白名单）；XMP 偏移全部一致
 - [ ] 手机端文件数 = 本地文件数且 > 0；0 字节 = 0
 - [ ] 人工抽查：≥ 5 个不同年份动图能完整播放；时间轴按拍摄日期从早到晚分布
-- [ ] 视频位置修复路径（§2.1）：盘点清单 100% 处理——可修者全部有华为同款 udta 式 ©xyz（`[size]'©xyz' <len:2> 15 c7 "<ISO6709>" 00`，`<len:2>` = ISO6709 字节数），源头无位置者已向人类说明；**修复文件视频流 md5 逐一比对一致**（`ffmpeg -v error -i x -map 0:v:0 -c:v copy -f md5 -`，修复前后相同）
+- [ ] 视频位置修复路径（§2.1）：盘点清单 100% 处理——可修者全部有安卓通用 udta 式 ©xyz（`[size]'©xyz' <len:2> 15 c7 "<ISO6709>" 00`，`<len:2>` = ISO6709 字节数），源头无位置者已向人类说明；**修复文件视频流 md5 逐一比对一致**（`ffmpeg -v error -i x -map 0:v:0 -c:v copy -f md5 -`，修复前后相同）
 - [ ] 收工前向人类输出：各阶段统计数字、异常清单（可为空）、人工验收项清单

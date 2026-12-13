@@ -2,7 +2,7 @@
   "name": "tutu-tour",
   "version": "1.2.0",
   "updated": "2026-12-13",
-  "description": "TutuTour：小米换机搬相册的最后一块拼图——修复 iPhone 视频迁移后的位置信息（小米换机唯一做不到的事）。独家能力：video_gps_bridge.py 把位置标签逐字节改写成小米相册只认的华为同款写法（画面零改动）。仓库另保留 7 阶段全流程迁移流水线作为参考实现 + 经验库（可用小米换机平替）。",
+  "description": "TutuTour：小米换机搬相册的最后一块拼图——修复 iPhone 视频迁移后的位置信息（小米换机唯一做不到的事）。独家能力：video_gps_bridge.py 把位置标签逐字节改写成小米相册只认的安卓通用写法（画面零改动）。仓库另保留 7 阶段全流程迁移流水线作为参考实现 + 经验库（可用小米换机平替）。",
   "recommended_flow": "迁移相册：使用小米自带「小米换机」（实测 13,024 项、顺序不乱、功能全覆盖）；本仓库唯一必需场景 = 修复 iPhone 视频位置信息（video_gps_bridge.py）；7 阶段流水线为参考实现备选。",
   "audience": "AI agents (AGENTS.md + skills) 与人类（README）",
   "license": "MIT",
@@ -33,7 +33,7 @@
     "XMP 必须为 GCamera v1 MicroVideo（或 v1+v2），MicroVideoOffset=视频字节数，时间戳≈时长一半",
     "HEIC→JPEG 时不要使用 -map（避免取到缩略图流）",
     "文件 mtime = 拍摄时间；导入必须按拍摄时间升序逐文件 push",
-    "独立视频的位置信息必须写成华为同款 udta 短原子 ©xyz（[size]'©xyz' <len:2> 15 c7 \"<ISO6709>\" 00；<len:2> = ISO6709 字符串字节数，仅经纬度 18、带海拔 26；小米相册实测对长度头偏宽容但工具按规范写真实长度；苹果私有标签与 ilst 键值形式小米相册都不读；相册直接读文件，MediaStore lat/long 与扫描不参与；需 tools/video_gps_bridge.py 流复制+字节手术桥接）"
+    "独立视频的位置信息必须写成安卓通用 udta 短原子 ©xyz（[size]'©xyz' <len:2> 15 c7 \"<ISO6709>\" 00；<len:2> = ISO6709 字符串字节数，仅经纬度 18、带海拔 26；小米相册实测对长度头偏宽容但工具按规范写真实长度；苹果私有标签与 ilst 键值形式小米相册都不读；相册直接读文件，MediaStore lat/long 与扫描不参与；需 tools/video_gps_bridge.py 流复制+字节手术桥接）"
   ],
   "steps": [
     {
@@ -87,7 +87,7 @@
     },
     {
       "id": "fix-video",
-      "desc": "独立快速路径（小米换机迁移后，不排在上面 7 阶段的顺序里）：只给缺标准位置标签的独立视频补写华为同款 udta 短原子 ©xyz（流复制零转码 + 字节手术、mtime 不变、幂等；已标准/源头无位置的文件一个字节不动）。手机端直修用 python tools/fix_phone_video_gps.py（--scan 盘点 → --limit 3 试点 → --apply 全量，--backup-dir 备份），详见 skills/fix-video-gps/SKILL.md",
+      "desc": "独立快速路径（小米换机迁移后，不排在上面 7 阶段的顺序里）：只给缺标准位置标签的独立视频补写安卓通用 udta 短原子 ©xyz（流复制零转码 + 字节手术、mtime 不变、幂等；已标准/源头无位置的文件一个字节不动）。手机端直修用 python tools/fix_phone_video_gps.py（--scan 盘点 → --limit 3 试点 → --apply 全量，--backup-dir 备份），详见 skills/fix-video-gps/SKILL.md",
       "command": "python tools/video_gps_bridge.py --root {buildDir} --ffmpeg {ffmpeg}",
       "verify": "盘点清单 100% 处理：可修者全部有 udta 式 ©xyz（[size]'©xyz' <len:2> 15 c7 \"<ISO6709>\" 00）；修复文件视频流 md5 逐一比对一致；手机端视频数不变、无重复 _data",
       "on_fail": "按分类处置：源头无位置者向人类说明；误报/写坏的文件用备份回退，再用 --only <子串> 单文件重跑"

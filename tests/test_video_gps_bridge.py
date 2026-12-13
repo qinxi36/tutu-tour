@@ -5,7 +5,7 @@
 - ffmpeg ``-movflags +use_metadata_tags -metadata com.apple.quicktime.location.ISO6709=<值>``
   可写出苹果私有标签（模拟 iPhone 视频）；
 - ffmpeg ``-metadata ©xyz=<值>`` 写的是 ilst 键值形式——**小米相册不读**；
-- 小米相册只读**华为同款 udta 短原子**：``[size]'©xyz' <len:2> 15 c7 "<ISO6709>" 00``，
+- 小米相册只读**安卓通用 udta 短原子**：``[size]'©xyz' <len:2> 15 c7 "<ISO6709>" 00``，
   ``len`` 为 ISO 6709 字符串字节数（只经纬度 18，带海拔 26）。
 
 v1.2.0 起本文件同时负责防回归：
@@ -61,7 +61,7 @@ def make_ilst_xyz(ffmpeg, base, out, value=ISO):
 
 
 def make_udta_xyz(ffmpeg, base, out, value=ISO):
-    """模拟华为视频：带华为同款 udta ©xyz 原子。"""
+    """模拟安卓相机录制的视频（带 udta ©xyz）：带安卓通用 udta ©xyz 原子。"""
     Path(out).write_bytes(vgb.add_udta_xyz(base.read_bytes(), value))
     return Path(out)
 

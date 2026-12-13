@@ -59,7 +59,7 @@ adb shell "am broadcast -a android.intent.action.MEDIA_MOUNTED -d file:///sdcard
 | 0 字节 | 递归 size == 0 | 必须为 0 |
 | 文件时间 | mtime vs 拍摄时间 | 误差 0 |
 | GPS | HEIC 来源照片 | 源 HEIC 有 GPS → 输出必须有 |
-| 视频 GPS | 独立视频 | 必须有**华为同款 udta 短原子 `©xyz`**（`[size]'©xyz' <len:2> 15 c7 "<坐标>" 00`，`<len:2>` = 坐标字符串字节数：只经纬度 18、带海拔 26）；仅 ilst 键值形式小米相册不读 |
+| 视频 GPS | 独立视频 | 必须有**安卓通用 udta 短原子 `©xyz`**（`[size]'©xyz' <len:2> 15 c7 "<坐标>" 00`，`<len:2>` = 坐标字符串字节数：只经纬度 18、带海拔 26）；仅 ilst 键值形式小米相册不读 |
 | 方向 | 与 iOS 旧母版基准像素比对 | 显示方向一致（烘焙后 Orientation=1） |
 
 **判定规则**：任一阈值不满足 → 该阶段不通过，按失败处理回退；"短片段"白名单仅限**源视频本身时长 < 1.0s** 的片段（豁免帧数阈值），且必须人工确认非损坏。

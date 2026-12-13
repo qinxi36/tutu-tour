@@ -1,12 +1,12 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-r"""视频位置信息桥接（iPhone 私有标签 / ilst 键值 → 华为同款 udta 原子）
+r"""视频位置信息桥接（iPhone 私有标签 / ilst 键值 → 安卓通用 udta 原子）
 
 背景（真实设备验证）：
 - iPhone 视频把 GPS 写在苹果私有标签 ``com.apple.quicktime.location.ISO6709`` 里；
 - 通用标签 ``©xyz`` 有两种写法：
   ① ilst 键值形式（ffmpeg ``-metadata ©xyz=...`` 写出的那种）——**小米相册不读**；
-  ② 老式 udta 短原子（华为相机写的就是这种）——**小米相册只认这种**：
+  ② 老式 udta 短原子（安卓相机（AOSP MediaMuxer / 华为、小米等）写的就是这种）——**小米相册只认这种**：
      ``[size] '©xyz' <len:2> 15 c7 "<ISO6709>" 00``（udta 的直接子原子），
      其中 ``len`` 是 ISO 6709 字符串的字节数：只经纬度 = 18，带海拔 = 26。
      历史版本把 len 写死成 18，实测小米相册对长度头偏宽容（45 个长度头不符的
@@ -18,7 +18,7 @@ r"""视频位置信息桥接（iPhone 私有标签 / ilst 键值 → 华为同�
 
 - 已有 udta 式 ``©xyz``     → 已标准，跳过（字节完全不动，幂等）；
 - 有苹果私有标签或 ilst 式 ``©xyz``、无 udta 式 → 读坐标，用 ffmpeg **流复制**
-  重封装（-c copy，画面零转码），再做**字节手术**写入华为同款 udta 原子；
+  重封装（-c copy，画面零转码），再做**字节手术**写入安卓通用 udta 原子；
 - 两者皆无                 → 源头本身没有位置信息，跳过。
 
 实现要点（v1.2.0 加固）：
@@ -156,7 +156,7 @@ def _xyz_text_at(buf, pos, limit=None):
 
 
 def has_udta_xyz(data):
-    """给定字节中是否存在华为同款 udta 式 ©xyz（小米相册只认这种）。
+    """给定字节中是否存在安卓通用 udta 式 ©xyz（小米相册只认这种）。
 
     逐个 ``©xyz`` 出现位置往前读 4 字节的原子尺寸，据此限定解析窗口——安卓原生
     样本有的不带结尾 ``\\x00``，只能靠原子边界判断正文到哪里结束。
@@ -255,10 +255,10 @@ def _read_moov(path):
     raise ValueError("不是有效的 MP4/MOV：找不到 moov 盒子")
 
 
-# ---------------- 字节手术：写入华为同款 udta ©xyz 原子 ----------------
+# ---------------- 字节手术：写入安卓通用 udta ©xyz 原子 ----------------
 
 def build_udta_xyz_atom(iso):
-    """构造华为同款原子：``[size] '©xyz' <len:2> 15 c7 "<iso>" 00``。
+    """构造安卓通用原子：``[size] '©xyz' <len:2> 15 c7 "<iso>" 00``。
 
     ``len`` 动态取 ISO 6709 字符串的字节数（只经纬度 18，带海拔 26），
     末尾 ``\\x00`` 按 QuickTime 惯例不长度里（真实华为样本即如此）。
@@ -311,7 +311,7 @@ def _moov_with_udta(moov, iso):
 
 
 def add_udta_xyz(data, iso):
-    """给 MP4/MOV 字节流加华为同款 udta ©xyz 原子（内存版，供测试与小文件用）。
+    """给 MP4/MOV 字节流加安卓通用 udta ©xyz 原子（内存版，供测试与小文件用）。
 
     命令行路径走的是 ``inject_udta_file()`` 的流式实现，峰值内存与文件体积无关。
     """
@@ -445,7 +445,7 @@ def _collect_videos(root):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="视频位置信息桥接（苹果私有标签/ilst → 华为同款 udta ©xyz）")
+    ap = argparse.ArgumentParser(description="视频位置信息桥接（苹果私有标签/ilst → 安卓通用 udta ©xyz）")
     ap.add_argument("--root", required=True, help="视频所在目录（递归）")
     ap.add_argument("--ffmpeg", default="ffmpeg", help="ffmpeg 可执行文件或 PATH 名")
     ap.add_argument("--dry-run", action="store_true", help="只盘点不写文件")
