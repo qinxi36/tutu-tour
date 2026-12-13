@@ -61,7 +61,7 @@ The repository also keeps the self-built 7-stage full-migration pipeline as a **
 3. Send this to your AI assistant:
 
    ```
-   Please visit https://github.com/qinxi36/tutu-tour, read AGENTS.md and the fix-video-gps skill, then fix the missing location info on the iPhone videos in my Xiaomi gallery: first run a read-only inventory and show me how many videos are missing location; after I confirm, pilot-fix 3 videos (back up the originals first); once I've confirmed the locations show in the gallery, fix the rest in capture-time order. Requirements: zero pixel change, capture time and filenames unchanged, touch only videos that lack location (nothing else); talk to me in plain language and stop for my input whenever something needs me to act.
+   Please first visit https://github.com/qinxi36/tutu-tour and read AGENTS.md. In the first round, do not download any software and do not change any file: first confirm the situation with me in plain language (just topping up iPhone video locations after Mi Mover, or did Mi Mover damage some photos/videos that need rebuilding), then check which tools my PC is missing and give me the list; wait for my approval before downloading and installing. Once installed, walk me through the phone switches and connecting the phone (Xiaomi or iPhone), or tell me where the photos/videos are; then run a read-only inventory, pilot-fix 3 videos with backups, and only fix all after I confirm in the gallery. Requirements: zero pixel change, capture time and filenames unchanged, full run in capture-time order. Talk to me in plain language and stop for my input whenever something needs me to act.
    ```
 
 4. The Agent inventories first and **stops for your confirmation** before touching anything; you only plug in, unlock, and authorize.
@@ -113,7 +113,7 @@ The pipeline handles almost everything itself, but these settings can only be ch
 
 **Computer (the Agent self-checks and tells you what is missing)**
 
-7. You don't install anything yourself — the Agent self-checks and tells you how to fill any gap (ffmpeg / adb / Python 3.9+, usually minutes); free disk space **≥ 2× your library size** (can span two drives: one masterDir copy + one buildDir copy; the 105 GB migration used ~210 GB).
+7. You don't install anything yourself — the Agent runs a **read-only check**, lists what's missing, and installs **only after your approval** (ffmpeg / adb / Python 3.9+, usually minutes); free disk space **≥ 2× your library size** (can span two drives: one masterDir copy + one buildDir copy; the 105 GB migration used ~210 GB).
 
 **Pilot confirmation (after importing just 10 items — a hard gate)**
 

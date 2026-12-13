@@ -16,6 +16,7 @@ description: 当用户要按 7 阶段流水线把 iPhone 相册（含实况照�
 
 ## 前置条件
 
+0. **第一轮不下载、不安装、不改动任何文件**：先按 AGENTS.md §0.0 确认场景（A 只补视频位置 / B 重做被换机弄坏的文件 / C 全流程）、只读检查环境、列缺工具清单，等人类同意后再安装；
 1. 读完 [AGENTS.md](../../AGENTS.md) 的「0. 环境自检」，全部通过；
 2. `config.json` 已由人类填写（masterDir / buildDir / phoneDir / timeCsv / adb / ffmpeg / python）；
 3. iPhone：「传输到 Mac 或 PC = **保留原片**」、解锁、自动锁定 = 永不、iCloud 照片已「下载并保留原片」（copy 阶段前连接即可）；
