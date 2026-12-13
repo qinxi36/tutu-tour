@@ -92,6 +92,8 @@ TutuTour（图图历险记）是一个 **AI Agent 优先** 的工具箱：把 iP
 3. 按「迁移前」清单（见下一节）完成设备设置（iPhone / 小米 / 电脑磁盘），回一句「**准备好了**」——它自检通过（几分钟出结果）并问清原片存放位置后，才开始执行；
 4. 你只需要在「试点」阶段（先传 10 张让你验收）确认动态照片能播，其余交给 Agent。
 
+> **视频地址（独立的第 8 步）**：上面 7 个阶段**不含**"改视频地址"。修 iPhone 视频位置是独立的 `fix-video` 步骤——用 `一键迁移.ps1 -Phase all` 时会在 build 之后**自动执行**（纯照片相册自动跳过），手动按阶段跑的话记得补这一步：`python tools/video_gps_bridge.py --root <buildDir> --ffmpeg <ffmpeg>`。
+
 > 参考耗时（方案二）：100 GB 相册全程约 2~4 小时（拷原片约 1 小时 40 分 + 转换约 25 分钟 + 导入约 1 小时）。
 > 遇到问题：把 Agent 的报错信息发到 [GitHub Issues](https://github.com/qinxi36/tutu-tour/issues)。
 
@@ -197,6 +199,8 @@ TutuTour（图图历险记）是一个 **AI Agent 优先** 的工具箱：把 iP
 copy ──▶ check-src ──▶ build ──▶ verify ──▶ pilot ──▶ import ──▶ verify-phone
 拷原片    验原片       重建转换    内容级校验   试点 10 个   全量导入    手机端核对
 ```
+
+> **这 7 个阶段不含"改视频地址"**：修 iPhone 视频位置是独立的第 8 个步骤 `fix-video`（`video_gps_bridge.py`，见 [AGENTS.md](AGENTS.md) §2.1）。`一键迁移.ps1 -Phase all` 会在 build 之后自动跑它；手动分阶段执行时，别漏了这一步。
 
 | 阶段 | 做什么 | 防什么错 |
 |---|---|---|

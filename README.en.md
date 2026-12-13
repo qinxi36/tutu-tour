@@ -92,6 +92,8 @@ The repository also keeps the self-built 7-stage full-migration pipeline as a **
 3. Complete the "Before You Start" checklist (next section: iPhone / Xiaomi / PC disk space) and reply "**Ready**" — after its self-check passes (results within minutes) and you tell it where to store the originals, it starts executing;
 4. Your only remaining job: confirm during the pilot stage (10 photos for your review first) that Motion Photos play; everything else is the Agent's.
 
+> **Video locations (separate 8th step)**: the 7 stages above do **not** include fixing video locations. That is a separate `fix-video` step — `一键迁移.ps1 -Phase all` runs it automatically after build (skipped for photo-only libraries); if you run the stages by hand, run it yourself: `python tools/video_gps_bridge.py --root <buildDir> --ffmpeg <ffmpeg>`.
+
 > Time to expect (Path B): a 100 GB library takes about 2–4 hours in total (copy ≈1 h 40 m + convert ≈25 m + import ≈1 h).
 > Problems? Paste the Agent's error message into [GitHub Issues](https://github.com/qinxi36/tutu-tour/issues).
 
@@ -198,6 +200,8 @@ copy ──▶ check-src ──▶ build ──▶ verify ──▶ pilot ──
 copy       validate      rebuild    content-    pilot 10     full        phone-side
 originals  originals     convert    level check items       import      check
 ```
+
+> **These 7 stages do NOT include fixing video locations**: that is a separate 8th step `fix-video` (`video_gps_bridge.py`, see [AGENTS.md](AGENTS.md) §2.1). `一键迁移.ps1 -Phase all` runs it automatically after build; when running the stages manually, don't skip it.
 
 | Stage | What it does | What it prevents |
 |---|---|---|
