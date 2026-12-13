@@ -8,9 +8,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB.svg)
 
-TutuTour is an **AI-Agent-first** toolkit: to move an iPhone photo library to a Xiaomi phone, the built-in "**Mi Mover**" does the whole job — tested: order stays intact, all features covered. The one thing it cannot do: **iPhone videos arrive with no location info**. TutuTour fixes that with a single command — **without touching a single pixel**.
+TutuTour is an **AI-Agent-first** toolkit: for an iPhone → Xiaomi photo migration, the built-in "**Mi Mover**" is the convenient default — tested: it moves the vast majority of the library with timeline and order intact, but it is **not 100% lossless**: in our run it dropped the capture locations of iPhone videos (128 of them) **and corrupted 19 Motion Photos**. TutuTour's unique value is restoring the video locations losslessly (zero pixel change), while the 7-stage pipeline in this repo — **fully validated end-to-end on a real 105 GB / 13,024-item library** — is the safety net: **those 19 damaged Motion Photos were restored with it**.
 
-**Fallback case**: if Mi Mover mangles some media (a photo/video arrives corrupted or won't play), you can re-do just those files with the 7-stage pipeline below — it then acts as a **stand-in for Mi Mover** (you need the originals or a master backup).
+**Fallback case**: if Mi Mover mangles some media (a photo/video arrives corrupted or won't play), you can re-do just those files with the 7-stage pipeline below — it then acts as a **stand-in for Mi Mover** (you need the originals or a master backup). In our run 19 Motion Photos were damaged and restored this way.
 
 The repository also keeps the self-built 7-stage full-migration pipeline as a **reference implementation + field-notes library** (MIT licensed), for those who prefer not to use Mi Mover or want to study how it works.
 
@@ -24,9 +24,9 @@ The repository also keeps the self-built 7-stage full-migration pipeline as a **
 
 | What you want | How | Need TutuTour? |
 |---|---|---|
-| Move the whole iPhone library to Xiaomi (incl. Live Photos, order intact) | Built-in "**Mi Mover**" (setup wizard on a new phone; `Settings → Additional settings → Mi Mover` on an existing one) | **No** — tested: all 13,024 items moved, order intact, everything covered |
+| Move the whole iPhone library to Xiaomi (incl. Live Photos, order intact) | Built-in "**Mi Mover**" (setup wizard on a new phone; `Settings → Additional settings → Mi Mover` on an existing one) | **No** — tested: the vast majority moved with timeline/order intact; but not 100% lossless (128 videos without location, 19 Motion Photos corrupted) |
 | **Fix iPhone videos' location info** (videos show no address after moving) | `video_gps_bridge.py` in this repo | **Yes — the one thing Mi Mover can't do, and this repo's unique value** |
-| Some media **arrive corrupted / won't play** after Mi Mover | Rebuild just those files (or the whole library) with the 7-stage pipeline; originals/master backup required | Optional — a **stand-in for Mi Mover** when it misbehaves |
+| Some media **arrive corrupted / won't play** after Mi Mover | Rebuild just those files (or the whole library) with the 7-stage pipeline; originals/master backup required | Optional — a **stand-in for Mi Mover** when it misbehaves; in our run 19 Motion Photos were rebuilt this way |
 | Build / study the full pipeline yourself | The 7-stage pipeline here (reference implementation) | Optional |
 
 ---
@@ -58,7 +58,7 @@ The repository also keeps the self-built 7-stage full-migration pipeline as a **
 
 > **No coding needed, and no Git install**: the AI assistant downloads the repo as a ZIP archive (or tells you to click `Code → Download ZIP` if GitHub is unreachable). Fixing video locations works on **both Windows and macOS** and needs only three tools (Python, ffmpeg, adb — the assistant lists what's missing and installs after your approval).
 
-1. Move the iPhone library over with the built-in "**Mi Mover**" (tested: 13,024 items, order intact);
+1. Move the iPhone library over with the built-in "**Mi Mover**" (tested: 13,024 items, order intact; in our run 19 Motion Photos were corrupted and can be rebuilt via Path B);
 2. Send this to your AI assistant (it confirms the situation, lists missing tools for your approval, then **walks you through connecting the phone step by step**):
 
    ```
@@ -146,7 +146,7 @@ One real migration (an iPhone 18 Pro (iOS 26) + iPad (iOS 26) → a REDMI Turbo 
 
 > Why 13,760 source files → 13,024 gallery items: each Live Photo's two files (cover + video) become one Motion Photo, and `.AAE` edit records / `IMG_E*` & `IMG_O*` edited and derived versions are not imported. **No original photo is lost.**
 
-> Added 2026-12-13 (Mi Mover path, tested on-device): the same library moved with "**Mi Mover**" arrived **complete — 13,024 items, timeline and order intact, all features covered**. The only gap: iPhone videos had no location info — of the 583 videos, **128 lacked the Android-style tag and were all repaired** with `video_gps_bridge.py` (confirmed showing addresses on-device), 290 already carried the standard tag, 162 never had location at the source, 3 were historical false positives. Conclusion: **Mi Mover covers the whole migration; this repo is only needed for the video-location piece.**
+> Added 2026-12-13 (Mi Mover path, tested on-device): the same library moved with "**Mi Mover**" arrived with **13,024 items, timeline and order intact**, but it is **not 100% lossless** — two gaps were observed: ① iPhone video capture locations were lost (of the 583 videos, **128 lacked the Android-style tag and were all repaired** with `video_gps_bridge.py`, confirmed showing addresses on-device; 290 already carried the tag, 162 never had location, 3 were historical false positives); ② **19 Motion Photos were corrupted during the transfer** and were rebuilt losslessly with the 7-stage pipeline. Conclusion: Mi Mover remains the recommended default; this repo fixes the missing video locations and acts as the safety net when Mi Mover misbehaves.
 
 ---
 
@@ -291,7 +291,9 @@ tutu-tour/
 ## FAQ (selected)
 
 **Q0: I already moved everything with Mi Mover. Do I still need this repo?**
-Yes — only for the video locations: Mi Mover moves the whole library (order intact, tested), but iPhone videos lose their location info. Follow Path A to fix that; the video pixels are untouched. Everything else Mi Mover already covers.
+Mostly for the video locations: Mi Mover moves the library with order intact (tested), but iPhone videos lose their location info — follow Path A to fix that; the video pixels are untouched. Everything else Mi Mover already covers.
+
+**One more case**: if Mi Mover damaged some media (a file arrives corrupted or won't play), you can rebuild just those files with Path B's 7-stage pipeline — it then acts as a stand-in for Mi Mover (originals/master backup required). **In our run the 19 Motion Photos damaged by Mi Mover were restored exactly this way.**
 
 **Q1: I have lots of Live Photos — will they be heavily re-encoded?**
 No. HEVC sources are **stream-copied** (lossless); only H.264 sources (older devices / compatibility mode) need HEVC transcoding.
