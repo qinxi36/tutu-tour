@@ -40,7 +40,7 @@ The repository also keeps the self-built 7-stage full-migration pipeline as a **
 - ✅ **Zero video transcoding**: HEVC sources are stream-copied; quality identical to the iPhone
 - ✅ **Live Photo → Motion Photo**: the cover and video are merged into one file that Xiaomi Gallery natively recognizes and plays in full
 - ✅ **Correct orientation**: orientation is corrected directly in the image — no gallery or chat app shows it sideways again
-- ✅ **Photo location info preserved**: after HEIC→JPEG conversion, the originals' location info is injected back into photos
+- ✅ **Photo location info preserved**: still HEIC photos are copied as-is (their location info never leaves the file); Motion Photo covers are converted to JPEG and the originals' location info is injected back
 - ✅ **Nothing lost, nothing broken (content-level verification)**: every photo and every Motion Photo video is checked individually — "file counts match" does not mean "contents match"
 - ✅ **It copies everything down (no matter how flaky the connection)**: auto-skips stuck files, restores transfer speed, and resumes where it stopped
 - ✅ **Photos from any source land in the right place**: the library mixes iPhone/iPad, multiple Huawei Mate/Pura models, vivo, and old point-and-shoot shots, plus WeChat images / screenshots / downloads — each is handled its own way and everything ends up on one continuous timeline
@@ -196,7 +196,7 @@ originals  originals     convert    level check items       import      check
 |---|---|---|
 | 1 copy | Copies originals off the iPhone by month (batched + timeouts + resumable) | MTP hangs, speed degradation, zero-byte placeholders |
 | 2 check-src | Validates every original: zero-byte / frame count / file header | Bad videos truncated by iOS "Automatic" mode |
-| 3 build | Live Photo pairs → single-file Motion Photos; HEIC → JPEG; **original filenames kept** + timestamps | Non-compliant HEVC/faststart/XMP, tiny images, lost EXIF |
+| 3 build | Live Photo pairs → single-file Motion Photos (HEIC covers converted to JPEG); still photos including HEIC copied as-is; **original filenames kept** + timestamps | Non-compliant HEVC/faststart/XMP, tiny images, lost EXIF |
 | 4 verify | Decodes every JPEG, decodes every Motion Photo video, checks XMP offsets | "File counts match but contents are broken" |
 | 5 pilot | Pushes just 10 items to the phone and waits for **human confirmation** | Discovering playback failures only after a full import |
 | 6 import | Pushes one-by-one in capture order with `touch -t`, resumable | Scrambled order, mid-way failures |
@@ -285,11 +285,15 @@ Yes — only for the video locations: Mi Mover moves the whole library (order in
 **Q1: I have lots of Live Photos — will they be heavily re-encoded?**
 No. HEVC sources are **stream-copied** (lossless); only H.264 sources (older devices / compatibility mode) need HEVC transcoding.
 
-**Q2: My originals are HEIC — why do they become JPEG after migration?**
-The build stage converts photos to JPEG for two reasons: (1) Motion Photo covers must be JPEG (Xiaomi's format is JPEG + XMP + embedded MP4); (2) a uniform format keeps sharing, older apps and PC tools predictable. **Strictly speaking, only Motion Photo covers *must* be converted** (a format requirement); converting still HEIC photos is a compatibility choice — the Xiaomi gallery can display HEIC directly. **It is not because Xiaomi cannot read HEIC** — HEIC is iPhone's default format and the Xiaomi system gallery recognises and indexes it (the HEIC photos already on the phone are read directly). Location and capture time are restored from the originals: the build stage of `一键迁移.ps1` now runs `heic_exif.py batch` automatically; if you run `rebuild_all.py` by hand, run `heic_exif.py batch` afterwards.
+**Q2: My originals are HEIC — will they be converted to JPEG?**
+**Still photos are not converted**: HEIC files are copied as-is (same filename and extension); the Xiaomi gallery displays them directly and their location/capture time stay in the file.
+
+**Only Motion Photo covers are converted to JPEG**: Xiaomi's Motion Photo format is JPEG + XMP + embedded MP4, so the cover must be JPEG. That conversion drops EXIF, so the build stage of `一键迁移.ps1` runs `heic_exif.py batch` automatically to restore location/capture time from the originals.
+
+> Want still photos converted to JPEG too? `rebuild_all.py` copies them as-is; you'd add a conversion step yourself. The default keeps HEIC (one less re-encode, 30–50% smaller) — the trade-off is that HEIC needs extra support in some older apps and on Windows.
 
 **Q3: Many photos show no location in the Xiaomi gallery?**
-Three cases: ① lost during HEIC→JPEG conversion → inject from the originals with `heic_exif.py batch` (already automatic in `一键迁移.ps1`); ② the source file never had GPS (old cameras / screenshots / downloaded images) → unrecoverable, which is normal; ③ iPhone videos: the GPS sits in an Apple-private tag, and the Xiaomi gallery only reads the Huawei-style tag → `video_gps_bridge.py` adds it automatically (also works for videos moved over by Mi Mover).
+Three cases: ① lost when a Motion Photo cover was converted HEIC→JPEG → inject from the originals with `heic_exif.py batch` (already automatic in `一键迁移.ps1`; still HEIC photos are not converted, so nothing is lost); ② the source file never had GPS (old cameras / screenshots / downloaded images) → unrecoverable, which is normal; ③ iPhone videos: the GPS sits in an Apple-private tag, and the Xiaomi gallery only reads the Huawei-style tag → `video_gps_bridge.py` adds it automatically (also works for videos moved over by Mi Mover).
 
 **Q4: The order is wrong after import — what now?**
 Delete the target folder on the phone and re-run the import stage (the script pushes one-by-one in capture order, resumable). Never use bulk folder copy.

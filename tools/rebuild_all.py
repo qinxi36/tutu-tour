@@ -2,8 +2,10 @@
 # -*- coding: utf-8 -*-
 r"""从 iPhone 原片目录重建小米导入目录（全部重新生成）
 
-- 实况对（JPG/HEIC + MOV/MP4，同 base）= 单文件动态照片（HEVC 视频，能 copy 就 copy）
-- 静态照片 = 原样复制；HEIC/HEIF 转 JPEG
+- 实况对（JPG/HEIC + MOV/MP4，同 base）= 单文件动态照片（HEVC 视频，能 copy 就 copy）；
+  **封面必须是 JPEG**（小米动图格式硬约束），所以 HEIC 封面会转成 JPEG
+- 静态照片 = 原样复制（**HEIC/HEIF 保持原格式，不再强制转 JPEG**：小米系统相册能直接显示 HEIC，
+  保留原格式可省一次重编码、EXIF/GPS 原样保留）
 - 独立视频 = 原样复制
 - 排除 IMG_E*（编辑版）、*.AAE
 - 保持原文件名；文件 mtime = 拍摄时间（可用 --time-csv 按 CSV 修正时间）
@@ -199,13 +201,12 @@ def main():
             try:
                 src = os.path.join(sdir, images[base])
                 ext = os.path.splitext(images[base])[1].lower()
-                out_ext = ".jpg" if ext in (".heic", ".heif") else ext
-                out_name, dt = name_for(base, out_ext)
+                # 静态照片**原样复制**（含 HEIC/HEIF）：小米系统相册能直接显示 HEIC，
+                # 硬性要求只有"动图封面必须 JPEG"（见上面的 pairs 分支）。保留 HEIC 可省一次重编码、
+                # EXIF/GPS 原样保留，也就不需要 heic_exif 再注入。
+                out_name, dt = name_for(base, ext)
                 out_path = os.path.join(odir, out_name)
-                if ext in (".heic", ".heif"):
-                    heic_to_jpeg(ffmpeg, src, out_path)
-                else:
-                    shutil.copyfile(src, out_path)
+                shutil.copyfile(src, out_path)
                 os.utime(out_path, (dt.timestamp(), dt.timestamp()))
                 stats["photo"] += 1
             except Exception as e:

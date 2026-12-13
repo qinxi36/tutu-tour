@@ -17,7 +17,7 @@
 ## ✅ v1.0 已完成（2026-12-12）
 
 - 7 阶段流水线（copy / check-src / build / verify / pilot / import / verify-phone）+ manifest.json；
-- 抗 MTP 劣化拷贝、动图装配（HEVC 零损）、HEIC→JPEG、EXIF/GPS 恢复、方向烘焙、按拍摄顺序导入、内容级校验；
+- 抗 MTP 劣化拷贝、动图装配（HEVC 零损；HEIC 封面转 JPEG）、静态 HEIC 原样保留、EXIF/GPS 恢复、方向烘焙、按拍摄顺序导入、内容级校验；
 - AGENTS.md + 3 个 skills + 中英双 README + 全套文档。
 
 ## 📚 经验库（写作中）

@@ -56,7 +56,7 @@ adb shell "am broadcast -a android.intent.action.MEDIA_MOUNTED -d file:///sdcard
 2. 0 字节文件 = 0；
 3. 时间轴按拍摄日期从早到晚分布，不是堆在"今天"；
 4. 抽查 ≥ 5 个不同年份的动图，能完整播放 2-3 秒；
-5. 抽查视频、HEIC 转的照片、老相机照片；
+5. 抽查视频、动图封面（HEIC 转出）、静态 HEIC 照片、老相机照片；
 6. 相册计数异常时：先触发扫描 → 仍不对 `pm clear com.miui.gallery`（仅清应用数据，不碰照片）→ 仍不对重启手机；
 7. 位置不显示时：确认文件里确有 GPS（回读验证）→ 检查相册位置权限 → 等地理编码重新解析。
 

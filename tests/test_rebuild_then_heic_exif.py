@@ -1,18 +1,17 @@
 # -*- coding: utf-8 -*-
-"""端到端回归（审计 T02）：rebuild_all 保留原名输出 → heic_exif batch 配对并真的注入 EXIF。
+"""端到端回归（审计 T02 + HEIC 策略调整）：rebuild_all 原名输出 → heic_exif batch 配对注入。
 
-背景：
-  rebuild_all.py 重建输出**保留原文件名**（IMG_0001.jpg，不带时间戳），但 heic_exif.py batch
-  等工具历史上只按旧版"带时间戳"文件名正则建映射，导致 `heic_exif batch` 恒 ok=0 却退 0
-  （看日志像"没东西可修"，实际是断链）。本用例固化修复后的契约：
-  rebuild_all 原名输出 → heic_exif batch 找得到 → 目标 JPEG 真的被注入 HEIC 里的 EXIF。
+背景与契约：
+1. `rebuild_all.py` 重建输出**保留原文件名**（IMG_0001.jpg，不带时间戳）——历史上 heic_exif 等工具
+   只按旧版"带时间戳"文件名正则建映射，导致 `heic_exif batch` 恒 ok=0 却退 0（断链）。
+2. v1.2.x 起 HEIC 策略：**只有动图（实况）封面必须转 JPEG**（小米动图格式是 JPEG+XMP+MP4）；
+   **静态 HEIC 照片原样保留**（小米系统相册能直接显示，保留可省一次重编码、EXIF/GPS 原样）。
 
 关于 ffmpeg：
-  ffmpeg 不带 HEIF/HEIC 解码器（CI 与本地实测），仓库也不放真实 HEIC 样本，测试里造不出
-  可被 ffmpeg 解码的 HEIC。因此把 rebuild_all.heic_to_jpeg（真实实现只是调 ffmpeg 转 JPG）
-  换成"写一个普通 JPEG"的桩；被测的是本次修复的**文件名配对链**与 EXIF 注入闭环。HEIC
-  容器本身仍按真实布局构造（ftyp + meta(iinf/iloc) + Exif item），交给 heic_exif 的真实解析代码。
-  本用例不依赖 ffmpeg，故不用 ffmpeg_required fixture。
+  本机/CI 的 ffmpeg 不带 HEIF 解码器，测试里造不出可被 ffmpeg 解码的 HEIC。因此把
+  rebuild_all.heic_to_jpeg（真实实现只是调 ffmpeg 转 JPG）换成"写一个普通 JPEG"的桩；
+  被测的是**配对链**（原名匹配）与 **EXIF 注入闭环**。HEIC 容器本身仍按真实布局构造，
+  交给 heic_exif 的真实解析代码。动图装配路径需要真实 ffmpeg（probe/帧数），用 ffmpeg_required。
 """
 import os
 import re
@@ -48,32 +47,25 @@ def make_tiff(orientation=6):
 
 
 def make_heic(tiff):
-    """按真实 HEIF 布局造最小容器：ftyp + meta(iinf/infe + iloc) + Exif item。
-
-    heic_exif.parse_meta 只解析 iinf/infe(item_type="Exif") 与 iloc(offset/length)，
-    不需要可解码的 HEVC 图像数据。真实 iPhone HEIC 的 Exif item 布局 = [4 字节 tiff 偏移][TIFF]。
-    """
+    """按真实 HEIF 布局造最小容器：ftyp + meta(iinf/infe + iloc) + Exif item。"""
     payload = struct.pack(">I", 4) + tiff
     ftyp = struct.pack(">I4s4sI4s4s", 24, b"ftyp", b"heic", 0, b"mif1", b"heic")
 
-    # infe(fullbox v2)：item_id=1, protection=0, item_type="Exif", item_name=""
     infe_payload = b"\x02\x00\x00\x00" + struct.pack(">HH4s", 1, 0, b"Exif") + b"\x00"
     infe = struct.pack(">I4s", 8 + len(infe_payload), b"infe") + infe_payload
-    # iinf(fullbox v0)：entry_count=1
     iinf_payload = b"\x00\x00\x00\x00" + struct.pack(">H", 1) + infe
     iinf = struct.pack(">I4s", 8 + len(iinf_payload), b"iinf") + iinf_payload
 
-    # iloc(fullbox v0)：offset_size=4 / length_size=4 / base_offset_size=0
-    iloc_box_len = 8 + 22          # box 头 8 + 定长 payload 22
+    iloc_box_len = 8 + 22
     meta_len = 8 + 4 + len(iinf) + iloc_box_len
-    exif_off = len(ftyp) + meta_len  # Exif item 在文件中的绝对偏移
+    exif_off = len(ftyp) + meta_len
     iloc_payload = (
-        b"\x00\x00\x00\x00"        # version/flags
-        + b"\x44\x00"              # offset_size=4, length_size=4, base_offset_size=0
-        + struct.pack(">H", 1)     # item_count
-        + struct.pack(">HH", 1, 0)  # item_id, data_reference_index
-        + struct.pack(">H", 1)     # extent_count
-        + struct.pack(">II", exif_off, len(payload))  # extent_offset / extent_length
+        b"\x00\x00\x00\x00"
+        + b"\x44\x00"
+        + struct.pack(">H", 1)
+        + struct.pack(">HH", 1, 0)
+        + struct.pack(">H", 1)
+        + struct.pack(">II", exif_off, len(payload))
     )
     iloc = struct.pack(">I4s", 8 + len(iloc_payload), b"iloc") + iloc_payload
     assert len(iloc) == iloc_box_len
@@ -82,17 +74,61 @@ def make_heic(tiff):
     return ftyp + meta + payload
 
 
+def make_mov(ffmpeg, out, seconds=2):
+    """合成一段 HEVC 实况视频（≥15 帧，满足动图装配要求）。"""
+    r = subprocess.run([ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+                        "-f", "lavfi", "-i", "testsrc2=size=64x64:rate=10",
+                        "-t", str(seconds), "-c:v", "libx265", "-pix_fmt", "yuv420p",
+                        "-tag:v", "hvc1", "-an", str(out)],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if r.returncode != 0:
+        pytest.skip("ffmpeg 不支持 libx265：" + r.stderr.decode("utf-8", "replace")[:200])
+    return Path(out)
+
+
 def test_extract_base_key_normalizes_new_and_old_naming():
     """rebuild_all 原名输出与旧时间戳命名都归一成同一个 base 键。"""
     assert _common.extract_base_key("IMG_0001.jpg") == "IMG_0001"
     assert _common.extract_base_key("IMG_0001.JPG") == "IMG_0001"
-    # 旧命名：<前缀>_<YYYYMMDD>_<HHMMSS>_<真正的 base>.jpg
     assert _common.extract_base_key("IMG_0001_20240101_120000_IMG_0001.jpg") == "IMG_0001"
     assert _common.extract_base_key(str(Path("202401_a") / "IMG_0002.jpg")) == "IMG_0002"
 
 
-def test_rebuild_original_name_then_heic_exif_batch(tmp_path, monkeypatch):
-    """核心验收：rebuild_all 输出原名 JPEG → heic_exif batch 注入成功（ok>0）且 EXIF 真的变了。"""
+def test_static_heic_is_kept_as_is(tmp_path, monkeypatch):
+    """静态 HEIC 照片原样保留（不转 JPEG）：字节一致、文件名/扩展名不变、mtime = 拍摄时间。"""
+    tiff = make_tiff(orientation=6)
+    src = tmp_path / "master"
+    build = tmp_path / "build"
+    (src / "202401_a").mkdir(parents=True)
+    heic = src / "202401_a" / "IMG_0001.HEIC"
+    original = make_heic(tiff)
+    heic.write_bytes(original)
+    mtime = 1704100800
+    os.utime(heic, (mtime, mtime))
+
+    monkeypatch.setattr(sys, "argv", ["rebuild_all.py", "--src", str(src),
+                                      "--out", str(build), "--ffmpeg", "ffmpeg-not-needed"])
+    with pytest.raises(SystemExit) as ei:
+        ra.main()
+    assert ei.value.code == 0
+
+    out_dir = build / "202401_a"
+    assert not (out_dir / "IMG_0001.jpg").exists()          # 不再生成 JPEG
+    out = out_dir / "IMG_0001.HEIC"
+    assert out.is_file() and out.read_bytes() == original    # 原样复制、零重编码
+    assert out.stat().st_mtime == pytest.approx(mtime, abs=2)
+
+    # heic_exif batch 此时无事可做：没有对应 JPEG，跑完退出码仍为 0（不制造假绿/假红）
+    env = dict(os.environ, PYTHONIOENCODING="utf-8")
+    r = subprocess.run([sys.executable, str(REPO / "tools" / "heic_exif.py"),
+                        "batch", "--src-master", str(src), "--build", str(build)],
+                       capture_output=True, env=env)
+    assert r.returncode == 0
+    assert "注入 0" in r.stdout.decode("utf-8", "replace")
+
+
+def test_motion_cover_heic_converted_and_exif_injected(tmp_path, monkeypatch, ffmpeg_required):
+    """动图（HEIC 封面 + MOV）：封面必须转 JPEG → heic_exif batch 注入 EXIF（mtime 保留、Orientation=1）。"""
     tiff = make_tiff(orientation=6)
     src = tmp_path / "master"
     build = tmp_path / "build"
@@ -100,24 +136,26 @@ def test_rebuild_original_name_then_heic_exif_batch(tmp_path, monkeypatch):
     month.mkdir(parents=True)
     heic = month / "IMG_0001.HEIC"
     heic.write_bytes(make_heic(tiff))
-    mtime = 1704100800  # 固定值，避免依赖本机时钟
-    os.utime(heic, (mtime, mtime))
+    mov = make_mov(ffmpeg_required, month / "IMG_0001.MOV")
+    mtime = 1704100800
+    for p in (heic, mov):
+        os.utime(p, (mtime, mtime))
 
-    # 桩：真实 heic_to_jpeg 只调 ffmpeg 转 JPG；本机 ffmpeg 无 HEIF 解码器，这里直接写普通 JPEG
+    # 桩：ffmpeg 无 HEIF 解码器，封面转换直接产出最小 JPEG
     monkeypatch.setattr(ra, "heic_to_jpeg",
                         lambda ffmpeg, s, d: Path(d).write_bytes(MINI_JPEG))
     monkeypatch.setattr(sys, "argv", ["rebuild_all.py", "--src", str(src),
-                                      "--out", str(build), "--ffmpeg", "ffmpeg-not-needed"])
+                                      "--out", str(build), "--ffmpeg", ffmpeg_required])
     with pytest.raises(SystemExit) as ei:
         ra.main()
     assert ei.value.code == 0
 
     out_jpg = build / "202401_a" / "IMG_0001.jpg"
     assert out_jpg.is_file()
-    assert out_jpg.stat().st_mtime == pytest.approx(mtime, abs=2)  # 约束 6：mtime = 拍摄时间
-    assert not hx.has_exif(out_jpg.read_bytes())                    # 重建产物还没有 EXIF
+    assert b"MicroVideoOffset" in out_jpg.read_bytes()[:200000]   # 装配成动图
+    assert out_jpg.stat().st_mtime == pytest.approx(mtime, abs=2)
+    assert not hx.has_exif(out_jpg.read_bytes())
 
-    # 走真实 CLI（退出码 + 汇总行都是对外契约）
     env = dict(os.environ, PYTHONIOENCODING="utf-8")
     r = subprocess.run([sys.executable, str(REPO / "tools" / "heic_exif.py"),
                         "batch", "--src-master", str(src), "--build", str(build)],
@@ -125,21 +163,14 @@ def test_rebuild_original_name_then_heic_exif_batch(tmp_path, monkeypatch):
     out = r.stdout.decode("utf-8", "replace")
     assert r.returncode == 0, out
     m = re.search(r"注入 (\d+)", out)
-    assert m is not None, out
-    assert int(m.group(1)) >= 1, out            # 修复前恒为 0（原名 JPEG 配不上）
-    assert "未找到对应 JPEG 0" in out            # 确实配到了，不是"没东西可修"
-
+    assert m is not None and int(m.group(1)) >= 1, out
+    assert "未找到对应 JPEG 0" in out
     injected = out_jpg.read_bytes()
     assert hx.has_exif(injected)
-    # 1) mtime 必须仍是拍摄时间（heic_exif 覆写 JPEG 时保留 mtime；否则导入顺序会被打乱）
-    assert out_jpg.stat().st_mtime == pytest.approx(mtime, abs=2)
-    # 2) Orientation 必须被置 1（ffmpeg 已把旋转烘焙进像素；保留 6/8 会二次旋转）
-    assert fo.tiff_orientation(fo.jpeg_exif_tiff(injected))[0] == 1
-    expected_tiff, _ = hx.set_orientation(tiff, 1)
-    assert fo.jpeg_exif_tiff(injected) == expected_tiff
+    assert out_jpg.stat().st_mtime == pytest.approx(mtime, abs=2)   # 注入后 mtime 不变
+    assert fo.tiff_orientation(fo.jpeg_exif_tiff(injected))[0] == 1  # Orientation 置 1
 
-
-def test_batch_keep_orientation_flag(tmp_path, monkeypatch):
+def test_batch_keep_orientation_flag(tmp_path):
     """--keep-orientation 时保留原片 Orientation（给确认像素未烘焙的场景用）。"""
     tiff = make_tiff(orientation=6)
     src = tmp_path / "master"

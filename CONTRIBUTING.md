@@ -26,7 +26,7 @@
 
 - **禁止提交任何真实照片/视频**；examples/ 与 tests/ 的素材必须用 ffmpeg 合成（如 `testsrc2` 2 秒小视频 + 纯色 JPEG）；
 - 新增功能请附带最小测试用例（装配→校验闭环、HEIC EXIF 提取样例、视频 GPS 标签桥接等）；
-- 本地跑测试必须让 ffmpeg 可见：`FFPEG=<ffmpeg 绝对路径> python -m pytest -q tests`（全部 53 个用例）。找不到 ffmpeg 时依赖它的用例会**判失败而不是跳过**——避免"跳过即绿"的假绿；确实只想跑纯 Python 用例时设 `TUTU_ALLOW_NO_FFMPEG=1`。
+- 本地跑测试必须让 ffmpeg 可见：`FFPEG=<ffmpeg 绝对路径> python -m pytest -q tests`（全部 54 个用例）。找不到 ffmpeg 时依赖它的用例会**判失败而不是跳过**——避免"跳过即绿"的假绿；确实只想跑纯 Python 用例时设 `TUTU_ALLOW_NO_FFMPEG=1`。
 
 ## 提交与发布
 

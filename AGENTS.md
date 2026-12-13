@@ -195,7 +195,7 @@ adb shell "am broadcast -a android.intent.action.MEDIA_MOUNTED -d file:///sdcard
 2. **MP4 必须 faststart（moov 前置）**：`-movflags +faststart`。
 3. **XMP 必须含 `MicroVideoOffset`（= 视频字节数）且时间戳 ≈ 时长一半**：`MicroVideoPresentationTimestampUs = round(duration * 1e6 / 2)`。
 4. **音频**：AAC → copy；PCM/其它 → `-c:a aac -b:a 128k`（mebx 数据轨可丢）。
-5. **HEIC→JPEG 不要加 `-map`**（否则取到 320×240 缩略图流，输出 512×512 小图）。**转换范围**：只有**动图封面是"必须转"**（小米动图格式硬约束）；静态 HEIC 转 JPEG 属兼容性取向（不转小米相册也能显示 HEIC，且零重编码、EXIF 原样保留），本项目默认统一转以便分享/旧应用/PC 端一致。
+5. **HEIC→JPEG 不要加 `-map`**（否则取到 320×240 缩略图流，输出 512×512 小图）。**转换范围**：只有**动图封面必须转 JPEG**（小米动图格式硬约束）；**静态 HEIC 原样复制、不转**（小米相册能直接显示，零重编码、EXIF 原样保留、体积小）。
 6. **文件 mtime 必须 = 拍摄时间**；文件名保持原样。
 7. **导入顺序**：先按文件名时间全局升序排序，再**逐个** `adb push` + `touch -t`；禁止文件夹批量拷贝。
 8. **不要删除 iPhone 上的任何文件**（全部只读）。
@@ -213,7 +213,7 @@ adb shell "am broadcast -a android.intent.action.MEDIA_MOUNTED -d file:///sdcard
 | 动图 XMP | `MicroVideoOffset` vs 文件尾视频字节数 | 必须相等 |
 | JPEG | GDI+/PIL 完整解码 | 无异常 |
 | 文件时间 | 文件 mtime vs 拍摄时间 | 误差 0（本地时区） |
-| GPS | HEIC 来源照片 | 源 HEIC 有 GPS 则输出 JPEG 必须有（heic_exif 注入） |
+| GPS | 动图封面（HEIC 转出） | 源 HEIC 有 GPS 则封面 JPEG 必须有（heic_exif 注入）；静态 HEIC 不转换、GPS 原样 |
 | 视频 GPS | 独立视频 | 必须有**安卓通用 udta 短原子 `©xyz`**（`[size]'©xyz' <len:2> 15 c7 "<ISO6709>" 00`；`<len:2>` = ISO6709 字符串字节数，仅经纬度 18 / 带海拔 26；仅 ilst 键值形式小米不读，video_gps_bridge.py 补齐） |
 
 > 阈值对照：**源视频 ≥ 20 帧**（check-src）；**动图内嵌视频 ≥ 15 帧且时长 ≥ 1.0s**（build 内部与 verify 同标准）；短于 1.0s 的源片段豁免帧数阈值但需人工确认非损坏。
