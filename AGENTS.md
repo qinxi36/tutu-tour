@@ -195,7 +195,7 @@ adb shell "am broadcast -a android.intent.action.MEDIA_MOUNTED -d file:///sdcard
 2. **MP4 必须 faststart（moov 前置）**：`-movflags +faststart`。
 3. **XMP 必须含 `MicroVideoOffset`（= 视频字节数）且时间戳 ≈ 时长一半**：`MicroVideoPresentationTimestampUs = round(duration * 1e6 / 2)`。
 4. **音频**：AAC → copy；PCM/其它 → `-c:a aac -b:a 128k`（mebx 数据轨可丢）。
-5. **HEIC→JPEG 不要加 `-map`**（否则取到 320×240 缩略图流，输出 512×512 小图）。
+5. **HEIC→JPEG 不要加 `-map`**（否则取到 320×240 缩略图流，输出 512×512 小图）。**转换范围**：只有**动图封面是"必须转"**（小米动图格式硬约束）；静态 HEIC 转 JPEG 属兼容性取向（不转小米相册也能显示 HEIC，且零重编码、EXIF 原样保留），本项目默认统一转以便分享/旧应用/PC 端一致。
 6. **文件 mtime 必须 = 拍摄时间**；文件名保持原样。
 7. **导入顺序**：先按文件名时间全局升序排序，再**逐个** `adb push` + `touch -t`；禁止文件夹批量拷贝。
 8. **不要删除 iPhone 上的任何文件**（全部只读）。
