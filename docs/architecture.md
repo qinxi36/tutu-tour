@@ -167,6 +167,7 @@ ffmpeg 转 HEIC→JPEG 时**不保留 EXIF**（GPS/型号/拍摄时间全丢）�
 
 - 相册时间轴：优先 **DATE_TAKEN**（EXIF 拍摄时间；MediaStore 实际列名是 `datetaken`，不是 `date_taken`），无 EXIF 时回退文件修改时间；
 - "最近添加"：**date_added**（插入顺序）→ 因此必须**按拍摄时间顺序逐个 push**，才能保证"添加顺序 = 拍摄顺序"；禁止文件夹批量拷贝；
+- 坑 17：相册的「添加时间」按**文件路径**缓存——同一路径改 `date_added`、删除重推都不刷新显示；修正已入库文件的顺序必须**换新文件名**重建索引（详见 docs/pitfalls.md 坑 17）；
 - 辅助：`adb shell touch -t YYYYMMDDHHMM.SS <文件>` 把文件 mtime 设为拍摄时间，帮助无 EXIF 的文件（截图/老相机）排序。
 
 ```bash

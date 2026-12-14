@@ -269,7 +269,8 @@ adb shell "am broadcast -a android.intent.action.MEDIA_MOUNTED -d file:///sdcard
 
 相册时间乱 / 顺序不对
 ├─ 文件 mtime 是否 = 拍摄时间？ 否 → 批量 touch -t
-└─ 是否按时间顺序逐个 push？ 否 → 删除手机端目标文件夹，重跑 import（勿批拷）
+├─ 是否按时间顺序逐个 push？ 否 → 删除手机端目标文件夹，重跑 import（勿批拷）
+└─ 已按顺序重推、date_added 也正确但相册仍乱 → 相册按路径缓存「添加时间」：换新文件名重建索引（坑 17，见 docs/pitfalls.md）
 
 照片显示异常（小图/花屏/方向颠倒）
 ├─ 是否为 HEIC 转换产物？ 是 → 检查是否误加 -map（小图）→ 重新转换

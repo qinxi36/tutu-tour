@@ -108,6 +108,7 @@ ffmpeg -y -i IMG_0001.HEIC -map 0:v:0 -q:v 2 out.jpg  # 输出 512x512 小图
 
 - 相册时间轴：优先 `DATE_TAKEN`（EXIF；MediaStore 实际列名是 `datetaken`，不是 `date_taken`），无 EXIF 时回退文件修改时间；
 - "最近添加"：`date_added`（插入顺序）→ 因此**按拍摄时间顺序逐个 push** 才能保证"添加顺序 = 拍摄顺序"；
+- 坑 17：相册的「添加时间」按**文件路径**缓存——同一路径改 `date_added`、删除重推都不刷新；修正已入库文件的顺序必须**换新文件名**重建索引（详见 docs/pitfalls.md 坑 17）；
 - 设置文件 mtime 可辅助排序：`adb shell touch -t YYYYMMDDHHMM.SS 文件`。
 
 ## 7. 参考文件样本（从 iPhone 用 MiShare 导出的两个可播动图，已脱敏）

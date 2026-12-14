@@ -5,6 +5,12 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### 文档与事实补充
+
+- `docs/pitfalls.md` 新增坑 17（2026-12-14 真机实测）：小米相册「按添加时间排序」按**文件路径**缓存——同一路径改 MediaStore `date_added`、删除重推、清相册进程都不刷新显示；修正已入库文件的添加顺序必须**换新文件名**重建索引（新路径新条目），再按拍摄时间升序逐个 push。AGENTS.md 决策树、docs/architecture.md、docs/reference-format.md 同步。
+
 ## [v1.3.0] - 2026-12-13
 
 **策略调整与事实校正版**（v1.2.0 之后的一批行为调整、表述纠正与文档/主页校正）：
